@@ -1,0 +1,64 @@
+<?php
+
+/**
+ * Application routes.
+ *
+ * @var \flight\net\Router $router
+ * @var \flight\Engine<object> $app
+ * @var \App\Utils\Config $config
+ */
+
+use App\Controller\HomeController;
+use App\Controller\AuthController;
+use App\Controller\LivreController;
+use App\Controller\MembreController;
+use App\Controller\EmpruntController;
+use App\Middleware\SecurityHeadersMiddleware;
+use App\Middleware\AuthMiddleware;
+use App\Middleware\RoleMiddleware;
+use App\Utils\DatabaseFactory;
+use flight\net\Router;
+
+$router->group('', function (Router $router) use ($config) {
+    $router->get('/', [HomeController::class, 'index']);
+
+    // Routes auth (accessibles sans être connecté)
+    $router->post('/login',  [AuthController::class, 'login']);
+    $router->post('/logout', [AuthController::class, 'logout']);
+
+    // Tout ce qui suit nécessite une connexion ET une base active
+    if (DatabaseFactory::isEnabled($config)) {
+
+        // ----- LIVRES -----
+        $router->group('/livres', function (Router $router) {
+            $router->get('',           [LivreController::class, 'index']);
+            $router->get('/@id:[0-9]+', [LivreController::class, 'show']);
+            $router->post('',          [LivreController::class, 'store']);
+        }, [AuthMiddleware::class]);
+
+        // ----- MEMBRES -----
+        $router->group('/membres', function (Router $router) {
+            $router->get('',            [MembreController::class, 'index']);
+            $router->get('/@id:[0-9]+', [MembreController::class, 'show']);
+            $router->post('',           [MembreController::class, 'store']);
+        }, [AuthMiddleware::class]);
+
+        // ----- EMPRUNTS -----
+        $router->group('/emprunts', function (Router $router) {
+            $router->get('',                    [EmpruntController::class, 'index']);
+            $router->post('',                   [EmpruntController::class, 'store']);
+            $router->post('/@id:[0-9]+/retour', [EmpruntController::class, 'retour']);
+        }, [AuthMiddleware::class]);
+
+        // ----- API (dashboard, listes, etc.) -----
+        $router->group('/api', function (Router $router) {
+            $router->get('/dashboard/retards', [EmpruntController::class, 'retards']);
+
+            // CRUD admin uniquement
+            $router->group('/admin', function (Router $router) {
+                // ex: suppression définitive
+                // $router->delete('/livres/@id:[0-9]+', [LivreController::class, 'destroy']);
+            }, [RoleMiddleware::class]);
+        }, [AuthMiddleware::class]);
+    }
+}, [SecurityHeadersMiddleware::class]);
