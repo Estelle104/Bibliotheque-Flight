@@ -23,6 +23,7 @@ use flight\net\Router;
 
 $router->group('', function (Router $router) use ($config) {
     $router->get('/', [HomeController::class, 'index']);
+    $router->get('/hello', [HomeController::class, 'hello']);
 
     // Routes auth (accessibles sans être connecté)
     $router->post('/login',  [AuthController::class, 'login']);

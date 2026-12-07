@@ -1,0 +1,208 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1200" viewBox="0 0 1600 1200" role="img" aria-labelledby="title description">
+  <title id="title">Schéma relationnel de la base SQLite active</title>
+  <desc id="description">Diagramme des douze tables SQLite actives. Les tables posts et _migrations ne sont pas reliées au modèle bibliothèque.</desc>
+  <style>
+    text { font-family: Arial, Helvetica, sans-serif; }
+    .background { fill: #f4f7fb; }
+    .heading { fill: #172b4d; font-size: 24px; font-weight: 700; }
+    .subtitle { fill: #52657a; font-size: 13px; }
+    .table-box { fill: #ffffff; stroke: #8da1b5; stroke-width: 1.4; filter: url(#shadow); }
+    .table-head { fill: #dce8f4; }
+    .table-name { fill: #17365d; font-size: 15px; font-weight: 700; }
+    .field { fill: #263746; font-size: 13px; }
+    .key-pk { fill: #996c00; font-size: 10px; font-weight: 700; }
+    .key-fk { fill: #6841a5; font-size: 10px; font-weight: 700; }
+    .key-uk { fill: #16716b; font-size: 10px; font-weight: 700; }
+    .connector { fill: none; stroke: #637d94; stroke-width: 1.7; }
+    .endpoint { fill: #637d94; }
+    .cardinality { fill: #304b65; font-size: 11px; font-weight: 700; }
+    .legend { fill: #394d60; font-size: 12px; }
+  </style>
+  <defs>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#263746" flood-opacity="0.13"/>
+    </filter>
+  </defs>
+  <rect class="background" width="1600" height="1200"/>
+  <text class="heading" x="40" y="34">Schéma relationnel — Base SQLite active</text>
+  <text class="subtitle" x="40" y="55">12 tables : bibliothèque, exemple posts et suivi des migrations · 1 = un, N = plusieurs</text>
+
+  <!-- Relations: draw behind the table boxes. -->
+  <g class="connector">
+    <path d="M340 135 H440"/>
+    <path d="M620 260 V320 H680 V400"/>
+    <path d="M1020 150 H930 V380 H790 V400"/>
+    <path d="M1200 188 V410"/>
+    <path d="M370 465 H470"/>
+    <path d="M840 520 H1020"/>
+    <path d="M340 810 H440"/>
+    <path d="M880 810 H850 V900 H810"/>
+    <path d="M625 740 V690 H700 V638"/>
+  </g>
+  <g>
+    <circle class="endpoint" cx="340" cy="135" r="3"/><circle class="endpoint" cx="440" cy="135" r="3"/>
+    <circle class="endpoint" cx="620" cy="260" r="3"/><circle class="endpoint" cx="680" cy="400" r="3"/>
+    <circle class="endpoint" cx="1020" cy="150" r="3"/><circle class="endpoint" cx="790" cy="400" r="3"/>
+    <circle class="endpoint" cx="1200" cy="188" r="3"/><circle class="endpoint" cx="1200" cy="410" r="3"/>
+    <circle class="endpoint" cx="370" cy="465" r="3"/><circle class="endpoint" cx="470" cy="465" r="3"/>
+    <circle class="endpoint" cx="840" cy="520" r="3"/><circle class="endpoint" cx="1020" cy="520" r="3"/>
+    <circle class="endpoint" cx="340" cy="810" r="3"/><circle class="endpoint" cx="440" cy="810" r="3"/>
+    <circle class="endpoint" cx="880" cy="810" r="3"/><circle class="endpoint" cx="810" cy="900" r="3"/>
+    <circle class="endpoint" cx="625" cy="740" r="3"/><circle class="endpoint" cx="700" cy="638" r="3"/>
+  </g>
+  <g class="cardinality">
+    <text x="345" y="128">1</text><text x="425" y="128">N</text>
+    <text x="628" y="278">1</text><text x="686" y="395">N</text>
+    <text x="1000" y="143">1</text><text x="772" y="395">N</text>
+    <text x="1208" y="205">1</text><text x="1208" y="425">N</text>
+    <text x="375" y="458">1</text><text x="452" y="458">N</text>
+    <text x="845" y="513">1</text><text x="1000" y="513">N</text>
+    <text x="345" y="803">1</text><text x="425" y="803">N</text>
+    <text x="861" y="803">1</text><text x="790" y="895">N</text>
+    <text x="633" y="728">1</text><text x="706" y="652">N</text>
+  </g>
+
+  <!-- role_utilisateur -->
+  <g transform="translate(40 70)">
+    <rect class="table-box" width="300" height="118" rx="5"/>
+    <path class="table-head" d="M5 0 H295 Q300 0 300 5 V34 H0 V5 Q0 0 5 0Z"/>
+    <text class="table-name" x="14" y="22">role_utilisateur</text>
+    <text class="key-pk" x="15" y="57">PK</text><text class="field" x="52" y="57">id: INTEGER</text>
+    <text class="key-uk" x="15" y="81">UK</text><text class="field" x="52" y="81">libelle: TEXT</text>
+    <text class="field" x="52" y="105">description: TEXT</text>
+  </g>
+
+  <!-- utilisateur -->
+  <g transform="translate(440 70)">
+    <rect class="table-box" width="360" height="190" rx="5"/>
+    <path class="table-head" d="M5 0 H355 Q360 0 360 5 V34 H0 V5 Q0 0 5 0Z"/>
+    <text class="table-name" x="14" y="22">utilisateur</text>
+    <text class="key-pk" x="15" y="57">PK</text><text class="field" x="52" y="57">id: INTEGER</text>
+    <text class="field" x="52" y="81">nom: TEXT</text>
+    <text class="field" x="52" y="105">prenom: TEXT</text>
+    <text class="key-uk" x="15" y="129">UK</text><text class="field" x="52" y="129">email: TEXT</text>
+    <text class="field" x="52" y="153">mdp: TEXT (hash)</text>
+    <text class="key-fk" x="15" y="177">FK</text><text class="field" x="52" y="177">id_role: INTEGER</text>
+  </g>
+
+  <!-- etat_emprunt -->
+  <g transform="translate(1020 70)">
+    <rect class="table-box" width="360" height="118" rx="5"/>
+    <path class="table-head" d="M5 0 H355 Q360 0 360 5 V34 H0 V5 Q0 0 5 0Z"/>
+    <text class="table-name" x="14" y="22">etat_emprunt</text>
+    <text class="key-pk" x="15" y="57">PK</text><text class="field" x="52" y="57">id: INTEGER</text>
+    <text class="key-uk" x="15" y="81">UK</text><text class="field" x="52" y="81">libelle: TEXT</text>
+    <text class="field" x="52" y="105">description: TEXT</text>
+  </g>
+
+  <!-- membre -->
+  <g transform="translate(40 360)">
+    <rect class="table-box" width="330" height="214" rx="5"/>
+    <path class="table-head" d="M5 0 H325 Q330 0 330 5 V34 H0 V5 Q0 0 5 0Z"/>
+    <text class="table-name" x="14" y="22">membre</text>
+    <text class="key-pk" x="15" y="57">PK</text><text class="field" x="52" y="57">id: INTEGER</text>
+    <text class="field" x="52" y="81">nom: TEXT</text>
+    <text class="field" x="52" y="105">prenom: TEXT</text>
+    <text class="field" x="52" y="129">telephone: TEXT</text>
+    <text class="key-uk" x="15" y="153">UK</text><text class="field" x="52" y="153">email: TEXT (nullable)</text>
+    <text class="field" x="52" y="177">date_naissance: TEXT</text>
+    <text class="field" x="52" y="201">penalise_jusqua: TEXT</text>
+  </g>
+
+  <!-- emprunt -->
+  <g transform="translate(470 400)">
+    <rect class="table-box" width="370" height="238" rx="5"/>
+    <path class="table-head" d="M5 0 H365 Q370 0 370 5 V34 H0 V5 Q0 0 5 0Z"/>
+    <text class="table-name" x="14" y="22">emprunt</text>
+    <text class="key-pk" x="15" y="57">PK</text><text class="field" x="52" y="57">id: INTEGER</text>
+    <text class="field" x="52" y="81">description: TEXT</text>
+    <text class="key-fk" x="15" y="105">FK</text><text class="field" x="52" y="105">id_livre: INTEGER</text>
+    <text class="key-fk" x="15" y="129">FK</text><text class="field" x="52" y="129">id_emprunter: INTEGER</text>
+    <text class="key-fk" x="15" y="153">FK</text><text class="field" x="52" y="153">id_utilisateur: INTEGER</text>
+    <text class="field" x="52" y="177">date_emprunt: TEXT</text>
+    <text class="field" x="52" y="201">date_retour: TEXT</text>
+    <text class="key-fk" x="15" y="225">FK</text><text class="field" x="52" y="225">id_etat: INTEGER</text>
+  </g>
+
+  <!-- histo_emprunt -->
+  <g transform="translate(1020 410)">
+    <rect class="table-box" width="360" height="142" rx="5"/>
+    <path class="table-head" d="M5 0 H355 Q360 0 360 5 V34 H0 V5 Q0 0 5 0Z"/>
+    <text class="table-name" x="14" y="22">histo_emprunt</text>
+    <text class="key-pk" x="15" y="57">PK</text><text class="field" x="52" y="57">id: INTEGER</text>
+    <text class="key-fk" x="15" y="81">FK</text><text class="field" x="52" y="81">id_emprunt: INTEGER</text>
+    <text class="key-fk" x="15" y="105">FK</text><text class="field" x="52" y="105">id_etat: INTEGER</text>
+    <text class="field" x="52" y="129">date_modification: TEXT</text>
+  </g>
+
+  <!-- auteur -->
+  <g transform="translate(40 740)">
+    <rect class="table-box" width="300" height="118" rx="5"/>
+    <path class="table-head" d="M5 0 H295 Q300 0 300 5 V34 H0 V5 Q0 0 5 0Z"/>
+    <text class="table-name" x="14" y="22">auteur</text>
+    <text class="key-pk" x="15" y="57">PK</text><text class="field" x="52" y="57">id: INTEGER</text>
+    <text class="field" x="52" y="81">nom: TEXT</text>
+    <text class="field" x="52" y="105">prenom: TEXT</text>
+  </g>
+
+  <!-- livre -->
+  <g transform="translate(440 740)">
+    <rect class="table-box" width="370" height="190" rx="5"/>
+    <path class="table-head" d="M5 0 H365 Q370 0 370 5 V34 H0 V5 Q0 0 5 0Z"/>
+    <text class="table-name" x="14" y="22">livre</text>
+    <text class="key-pk" x="15" y="57">PK</text><text class="field" x="52" y="57">id: INTEGER</text>
+    <text class="field" x="52" y="81">nom: TEXT</text>
+    <text class="key-fk" x="15" y="105">FK</text><text class="field" x="52" y="105">id_auteur: INTEGER</text>
+    <text class="field" x="52" y="129">date_publication: TEXT</text>
+    <text class="key-fk" x="15" y="153">FK</text><text class="field" x="52" y="153">id_type_livre: INTEGER</text>
+    <text class="field" x="52" y="177">est_disponible: INTEGER (0/1)</text>
+  </g>
+
+  <!-- type_livre -->
+  <g transform="translate(880 740)">
+    <rect class="table-box" width="300" height="118" rx="5"/>
+    <path class="table-head" d="M5 0 H295 Q300 0 300 5 V34 H0 V5 Q0 0 5 0Z"/>
+    <text class="table-name" x="14" y="22">type_livre</text>
+    <text class="key-pk" x="15" y="57">PK</text><text class="field" x="52" y="57">id: INTEGER</text>
+    <text class="field" x="52" y="81">libelle: TEXT</text>
+    <text class="field" x="52" y="105">description: TEXT</text>
+  </g>
+
+  <!-- posts: example table from the Flight skeleton -->
+  <g transform="translate(40 940)">
+    <rect class="table-box" width="330" height="166" rx="5"/>
+    <path class="table-head" d="M5 0 H325 Q330 0 330 5 V34 H0 V5 Q0 0 5 0Z"/>
+    <text class="table-name" x="14" y="22">posts (exemple)</text>
+    <text class="key-pk" x="15" y="57">PK</text><text class="field" x="52" y="57">id: INTEGER</text>
+    <text class="field" x="52" y="81">title: TEXT</text>
+    <text class="field" x="52" y="105">content: TEXT</text>
+    <text class="field" x="52" y="129">created_at: TEXT</text>
+    <text class="field" x="52" y="153">updated_at: TEXT</text>
+  </g>
+
+  <!-- _migrations: migration tracking table -->
+  <g transform="translate(440 950)">
+    <rect class="table-box" width="360" height="118" rx="5"/>
+    <path class="table-head" d="M5 0 H355 Q360 0 360 5 V34 H0 V5 Q0 0 5 0Z"/>
+    <text class="table-name" x="14" y="22">_migrations (suivi)</text>
+    <text class="key-pk" x="15" y="57">PK</text><text class="field" x="52" y="57">id: INTEGER</text>
+    <text class="key-uk" x="15" y="81">UK</text><text class="field" x="52" y="81">name: TEXT</text>
+    <text class="field" x="52" y="105">applied_at: TEXT</text>
+  </g>
+
+  <!-- conf_retard -->
+  <g transform="translate(1280 760)">
+    <rect class="table-box" width="280" height="118" rx="5"/>
+    <path class="table-head" d="M5 0 H275 Q280 0 280 5 V34 H0 V5 Q0 0 5 0Z"/>
+    <text class="table-name" x="14" y="22">conf_retard</text>
+    <text class="key-pk" x="15" y="57">PK</text><text class="field" x="52" y="57">id: INTEGER</text>
+    <text class="field" x="52" y="81">nb_jour_retard: INTEGER</text>
+    <text class="field" x="52" y="105">penalisation: INTEGER</text>
+  </g>
+
+  <text class="legend" x="40" y="1155">
+    <tspan class="key-pk">PK</tspan><tspan> clé primaire · </tspan>
+    <tspan class="key-fk">FK</tspan><tspan> clé étrangère · </tspan>
+    <tspan class="key-uk">UK</tspan><tspan> valeur unique · conf_retard est isolée (aucune clé étrangère)</tspan>
+  </text>
+</svg>
