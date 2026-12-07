@@ -56,6 +56,13 @@ php runway migrate
 # → http://localhost:8000/api/posts
 ```
 
+The migrations also create the library tables and add sample authors, books,
+and members. No default login or password is seeded. Once an administrator
+account has been provisioned, the authenticated JSON routes are `/livres`,
+`/auteurs`, `/membres`, and `/emprunts`; overdue-loan notifications are
+available at `/api/dashboard/retards`. Administrator-only responsible
+management is under `/api/admin/responsables`.
+
 ### Docker
 
 ```bash

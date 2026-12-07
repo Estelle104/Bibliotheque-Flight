@@ -3,41 +3,65 @@
 
 namespace App\Controller;
 
-use Flight;
+use flight\database\SimplePdo;
+use flight\Engine;
+use flight\Session;
 
 class AuthController
 {
-    // POST /login
-    public function login()
-    {
-        $data = Flight::request()->data->getData();
-        $email = $data['email'] ?? '';
-        $motDePasse = $data['mdp'] ?? '';
+    /** @var Engine */
+    private $app;
 
-        $pdo = Flight::db();
-        $stmt = $pdo->prepare('SELECT * FROM utilisateur WHERE email = ?');
+    /** @var SimplePdo */
+    private $db;
+
+    /** @var Session */
+    private $session;
+
+    /**
+     * @param Engine $app
+     */
+    public function __construct(Engine $app, SimplePdo $db, Session $session)
+    {
+        $this->app = $app;
+        $this->db = $db;
+        $this->session = $session;
+    }
+
+    // POST /login
+    public function login(): void
+    {
+        $data = $this->app->request()->data->getData();
+        $email = trim((string) ($data['email'] ?? ''));
+        $motDePasse = (string) ($data['mdp'] ?? '');
+
+        $stmt = $this->db->prepare(
+            'SELECT id, nom, prenom, email, mdp, id_role FROM utilisateur WHERE email = ?'
+        );
         $stmt->execute([$email]);
         $utilisateur = $stmt->fetch();
 
-        // Vérification du mot de passe HASHÉ (jamais en clair)
         if (!$utilisateur || !password_verify($motDePasse, $utilisateur['mdp'])) {
-            // Message d'erreur VOLONTAIREMENT vague (piège n°3 du PDF)
-            Flight::json(['erreur' => 'Identifiants incorrects'], 401);
+            $this->app->json(['erreur' => 'Identifiants incorrects'], 401);
             return;
         }
 
-        session_start();
-        $_SESSION['utilisateur_id'] = $utilisateur['id'];
-        $_SESSION['utilisateur_role'] = $utilisateur['id_role']; // pour l'autorisation
+        $this->session->regenerate();
+        $this->session->set('utilisateur_id', (int) $utilisateur['id']);
+        $this->session->set('utilisateur_role', (int) $utilisateur['id_role']);
+        $this->session->commit();
 
-        Flight::json(['message' => 'Connecté', 'utilisateur' => $utilisateur['nom']]);
+        $this->app->json([
+            'message' => 'Connecté',
+            'utilisateur' => $utilisateur['nom'],
+        ]);
     }
 
     // POST /logout
-    public function logout()
+    public function logout(): void
     {
-        session_start();
-        session_destroy();
-        Flight::json(['message' => 'Déconnecté']);
+        $this->session->clear();
+        $this->session->commit();
+        $this->app->json(['message' => 'Déconnecté']);
     }
 }

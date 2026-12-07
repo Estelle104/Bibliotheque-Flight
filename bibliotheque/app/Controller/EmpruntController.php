@@ -1,194 +1,279 @@
 <?php
-// app/Controller/EmpruntController.php
+
+declare(strict_types=1);
 
 namespace App\Controller;
 
-use Flight;
+use flight\database\SimplePdo;
+use flight\Engine;
+use flight\Session;
 
 class EmpruntController
 {
-    // POST /emprunts
-    public function store()
+    /** @var Engine */
+    private $app;
+
+    /** @var SimplePdo */
+    private $db;
+
+    /** @var Session */
+    private $session;
+
+    /** @var string */
+    private $driver;
+
+    /**
+     * @param Engine $app
+     */
+    public function __construct(Engine $app, SimplePdo $db, Session $session)
     {
-        $data      = Flight::request()->data->getData();
-        $idLivre   = $data['id_livre'] ?? null;
-        $idMembre  = $data['id_membre'] ?? null;
-        $dateRetour = $data['date_retour'] ?? null;
+        $this->app = $app;
+        $this->db = $db;
+        $this->session = $session;
+        $this->driver = (string) $db->getAttribute(\PDO::ATTR_DRIVER_NAME);
+    }
 
-        if (!$idLivre || !$idMembre || !$dateRetour) {
-            Flight::json(['erreur' => 'Champs manquants'], 422);
+    public function index(): void
+    {
+        $query = $this->app->request()->query->getData();
+        $search = trim((string) ($query['q'] ?? ''));
+        $state = trim((string) ($query['etat'] ?? ''));
+        $page = max(1, (int) ($query['page'] ?? 1));
+        $perPage = 20;
+        $conditions = [];
+        $params = [];
+
+        if ($search !== '') {
+            $conditions[] = '(l.nom LIKE ? OR m.nom LIKE ? OR m.prenom LIKE ?)';
+            $term = '%' . $search . '%';
+            array_push($params, $term, $term, $term);
+        }
+        if ($state !== '') {
+            $conditions[] = 'et.libelle = ?';
+            $params[] = $state;
+        }
+        $where = $conditions ? 'WHERE ' . implode(' AND ', $conditions) : '';
+
+        $count = $this->db->prepare(
+            'SELECT COUNT(*) FROM emprunt e JOIN livre l ON l.id = e.id_livre '
+            . 'JOIN membre m ON m.id = e.id_emprunter '
+            . 'JOIN etat_emprunt et ON et.id = e.id_etat ' . $where
+        );
+        $count->execute($params);
+        $total = (int) $count->fetchColumn();
+
+        $stmt = $this->db->prepare(
+            'SELECT e.id, e.description, e.date_emprunt, e.date_retour, et.libelle AS etat, '
+            . 'l.id AS id_livre, l.nom AS livre, m.id AS id_membre, m.nom AS membre_nom, '
+            . 'm.prenom AS membre_prenom '
+            . 'FROM emprunt e JOIN livre l ON l.id = e.id_livre '
+            . 'JOIN membre m ON m.id = e.id_emprunter '
+            . 'JOIN etat_emprunt et ON et.id = e.id_etat ' . $where
+            . ' ORDER BY e.date_emprunt DESC, e.id DESC LIMIT ? OFFSET ?'
+        );
+        $stmt->execute(array_merge($params, [$perPage, ($page - 1) * $perPage]));
+
+        $this->app->json([
+            'emprunts' => $stmt->fetchAll(),
+            'page' => $page,
+            'parpage' => $perPage,
+            'total' => $total,
+        ]);
+    }
+
+    public function store(): void
+    {
+        $data = $this->app->request()->data->getData();
+        $idLivre = filter_var($data['id_livre'] ?? null, FILTER_VALIDATE_INT);
+        $idMembre = filter_var($data['id_membre'] ?? null, FILTER_VALIDATE_INT);
+        $dateRetour = trim((string) ($data['date_retour'] ?? ''));
+        $idResponsable = filter_var($this->session->get('utilisateur_id'), FILTER_VALIDATE_INT);
+
+        if ($idLivre === false || $idLivre === null || $idMembre === false || $idMembre === null
+            || !$this->isDate($dateRetour) || $dateRetour < date('Y-m-d')) {
+            $this->app->json(['erreur' => 'Livre, membre et date de retour valide (aujourd’hui ou ultérieure) obligatoires.'], 422);
             return;
         }
-
-        $idResponsable = $_SESSION['utilisateur_id'] ?? null;
-        if (!$idResponsable) {
-            Flight::json(['erreur' => 'Non authentifié'], 401);
+        if ($idResponsable === false || $idResponsable === null) {
+            $this->app->json(['erreur' => 'Non authentifié'], 401);
             return;
         }
-
-        $pdo = Flight::db();
 
         try {
-            $pdo->beginTransaction();
+            $this->db->beginTransaction();
 
-            // RÈGLE 1 : Membre pénalisé ?
-            $stmt = $pdo->prepare('SELECT penalise_jusqua FROM membre WHERE id = ?');
+            $stmt = $this->db->prepare('SELECT penalise_jusqua FROM membre WHERE id = ?');
             $stmt->execute([$idMembre]);
             $membre = $stmt->fetch();
             if (!$membre) {
-                throw new \Exception('Membre introuvable');
+                throw new \DomainException('Membre introuvable');
             }
-            // Comparaison de dates en SQLite : date('now') renvoie YYYY-MM-DD
             if ($membre['penalise_jusqua'] && $membre['penalise_jusqua'] >= date('Y-m-d')) {
-                throw new \Exception('Membre pénalisé jusqu\'au ' . $membre['penalise_jusqua']);
+                throw new \DomainException('Membre pénalisé jusqu’au ' . $membre['penalise_jusqua']);
             }
 
-            // RÈGLE 2 : Un seul emprunt actif
-            $stmt = $pdo->prepare('
-                SELECT COUNT(*) AS total
-                FROM emprunt e
-                JOIN etat_emprunt et ON et.id = e.id_etat
-                WHERE e.id_emprunter = ?
-                  AND et.libelle IN (\'en cours\', \'en retard\')
-            ');
-            $stmt->execute([$idMembre]);
-            if ((int)$stmt->fetch()['total'] > 0) {
-                throw new \Exception('Ce membre a déjà un emprunt en cours.');
+            $stmt = $this->db->prepare(
+                'SELECT COUNT(*) FROM emprunt e JOIN etat_emprunt et ON et.id = e.id_etat '
+                . 'WHERE e.id_emprunter = ? AND et.libelle = ?'
+            );
+            $stmt->execute([$idMembre, 'en cours']);
+            if ((int) $stmt->fetchColumn() > 0) {
+                throw new \DomainException('Ce membre a déjà un emprunt en cours.');
             }
 
-            // RÈGLE 3 : Livre disponible ?
-            $stmt = $pdo->prepare('SELECT est_disponible FROM livre WHERE id = ?');
+            $stmt = $this->db->prepare('SELECT est_disponible FROM livre WHERE id = ?');
             $stmt->execute([$idLivre]);
             $livre = $stmt->fetch();
             if (!$livre) {
-                throw new \Exception('Livre introuvable');
+                throw new \DomainException('Livre introuvable');
             }
-            if (!(int)$livre['est_disponible']) {
-                throw new \Exception('Livre non disponible');
+            if (!(int) $livre['est_disponible']) {
+                throw new \DomainException('Livre non disponible');
             }
 
-            // INSERT (SQLite supporte les sous-requêtes comme MySQL)
-            $stmt = $pdo->prepare('
-                INSERT INTO emprunt (id_livre, id_emprunter, id_utilisateur,
-                                     date_emprunt, date_retour, id_etat)
-                VALUES (?, ?, ?,
-                        date(\'now\'), ?,
-                        (SELECT id FROM etat_emprunt WHERE libelle = \'en cours\'))
-            ');
-            $stmt->execute([$idLivre, $idMembre, $idResponsable, $dateRetour]);
-            $idEmprunt = (int)$pdo->lastInsertId();
+            $stmt = $this->db->prepare(
+                'INSERT INTO emprunt (id_livre, id_emprunter, id_utilisateur, date_emprunt, date_retour, id_etat) '
+                . 'VALUES (?, ?, ?, ?, ?, (SELECT id FROM etat_emprunt WHERE libelle = ?))'
+            );
+            $stmt->execute([$idLivre, $idMembre, $idResponsable, date('Y-m-d'), $dateRetour, 'en cours']);
+            $idEmprunt = (int) $this->db->lastInsertId();
 
-            // Livre → indisponible (INTEGER 0)
-            $stmt = $pdo->prepare('UPDATE livre SET est_disponible = 0 WHERE id = ?');
+            $stmt = $this->db->prepare('UPDATE livre SET est_disponible = 0 WHERE id = ?');
             $stmt->execute([$idLivre]);
+            $this->ajouterHistorique($idEmprunt, 'en cours');
 
-            // Historique
-            $stmt = $pdo->prepare('
-                INSERT INTO histo_emprunt (id_emprunt, id_etat, date_modification)
-                VALUES (?, (SELECT id FROM etat_emprunt WHERE libelle = \'en cours\'), datetime(\'now\'))
-            ');
-            $stmt->execute([$idEmprunt]);
-
-            $pdo->commit();
-            Flight::json(['message' => 'Emprunt créé', 'id_emprunt' => $idEmprunt], 201);
-        } catch (\Exception $e) {
-            $pdo->rollBack();
-            Flight::json(['erreur' => $e->getMessage()], 400);
+            $this->db->commit();
+        } catch (\DomainException $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            $this->app->json(['erreur' => $e->getMessage()], 400);
+            return;
+        } catch (\Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
         }
+
+        $this->app->json(['message' => 'Emprunt créé', 'id_emprunt' => $idEmprunt], 201);
     }
 
-    // POST /emprunts/@id/retour
-    public function retour($idEmprunt)
+    /**
+     * @param string|int $idEmprunt
+     */
+    public function retour($idEmprunt): void
     {
-        $pdo = Flight::db();
-
         try {
-            $pdo->beginTransaction();
-
-            // Récupération
-            $stmt = $pdo->prepare('
-                SELECT e.*, et.libelle AS etat_libelle,
-                       CAST(julianday(date(\'now\')) - julianday(e.date_retour) AS INTEGER) AS retard_jours
-                FROM emprunt e
-                JOIN etat_emprunt et ON et.id = e.id_etat
-                WHERE e.id = ?
-            ');
-            $stmt->execute([$idEmprunt]);
+            $this->db->beginTransaction();
+            $stmt = $this->db->prepare(
+                'SELECT e.*, et.libelle AS etat_libelle, '
+                . $this->retardExpression() . ' AS retard_jours '
+                . 'FROM emprunt e JOIN etat_emprunt et ON et.id = e.id_etat WHERE e.id = ?'
+            );
+            $stmt->execute([(int) $idEmprunt]);
             $emprunt = $stmt->fetch();
 
             if (!$emprunt) {
-                throw new \Exception('Emprunt introuvable');
+                throw new \DomainException('Emprunt introuvable');
             }
-            if (!in_array($emprunt['etat_libelle'], ['en cours', 'en retard'], true)) {
-                throw new \Exception('Cet emprunt est déjà clôturé');
+            if ($emprunt['etat_libelle'] !== 'en cours') {
+                throw new \DomainException('Cet emprunt est déjà clôturé');
             }
 
-            // Calcul du retard : julianday donne la diff en jours (positif = en retard)
-            $retard = max(0, (int)$emprunt['retard_jours']);
-            $nouvelEtat = $retard > 0 ? 'en retard' : 'terminé';
-
-            // Mise à jour de l'état
-            $stmt = $pdo->prepare('
-                UPDATE emprunt
-                SET id_etat = (SELECT id FROM etat_emprunt WHERE libelle = ?)
-                WHERE id = ?
-            ');
-            $stmt->execute([$nouvelEtat, $idEmprunt]);
-
-            // Pénalité
+            $retard = max(0, (int) $emprunt['retard_jours']);
             $penaliteAppliquee = false;
             if ($retard > 0) {
-                $conf = $pdo->query('SELECT nb_jour_retard, penalisation FROM conf_retard LIMIT 1')->fetch();
-                if ($conf && $retard >= (int)$conf['nb_jour_retard']) {
-                    // SQLite : date('now', '+N days') — on calcule en PHP pour éviter l'injection
-                    $dateFin = date('Y-m-d', strtotime('+' . (int)$conf['penalisation'] . ' days'));
-                    $stmt = $pdo->prepare('UPDATE membre SET penalise_jusqua = ? WHERE id = ?');
+                $confQuery = $this->db->query(
+                    'SELECT nb_jour_retard, penalisation FROM conf_retard ORDER BY id LIMIT 1'
+                );
+                $conf = $confQuery === false ? false : $confQuery->fetch();
+                if ($conf && $retard >= (int) $conf['nb_jour_retard']) {
+                    $joursPenalite = max(0, (int) $conf['penalisation']);
+                    $dateFin = (new \DateTimeImmutable('today'))
+                        ->modify('+' . $joursPenalite . ' days')
+                        ->format('Y-m-d');
+                    $stmt = $this->db->prepare('UPDATE membre SET penalise_jusqua = ? WHERE id = ?');
                     $stmt->execute([$dateFin, $emprunt['id_emprunter']]);
                     $penaliteAppliquee = true;
                 }
+                $this->ajouterHistorique((int) $idEmprunt, 'en retard');
             }
 
-            // Livre → disponible
-            $stmt = $pdo->prepare('UPDATE livre SET est_disponible = 1 WHERE id = ?');
+            $stmt = $this->db->prepare(
+                'UPDATE emprunt SET id_etat = (SELECT id FROM etat_emprunt WHERE libelle = ?) WHERE id = ?'
+            );
+            $stmt->execute(['terminé', (int) $idEmprunt]);
+            $stmt = $this->db->prepare('UPDATE livre SET est_disponible = 1 WHERE id = ?');
             $stmt->execute([$emprunt['id_livre']]);
+            $this->ajouterHistorique((int) $idEmprunt, 'terminé');
 
-            // Historique
-            $stmt = $pdo->prepare('
-                INSERT INTO histo_emprunt (id_emprunt, id_etat, date_modification)
-                VALUES (?, (SELECT id FROM etat_emprunt WHERE libelle = ?), datetime(\'now\'))
-            ');
-            $stmt->execute([$idEmprunt, $nouvelEtat]);
-
-            $pdo->commit();
-            Flight::json([
-                'message'             => 'Retour enregistré',
-                'retard_jours'        => $retard,
-                'penalite_appliquee'  => $penaliteAppliquee,
-            ]);
-        } catch (\Exception $e) {
-            $pdo->rollBack();
-            Flight::json(['erreur' => $e->getMessage()], 400);
+            $this->db->commit();
+        } catch (\DomainException $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            $this->app->json(['erreur' => $e->getMessage()], 400);
+            return;
+        } catch (\Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
         }
+
+        $this->app->json([
+            'message' => 'Retour enregistré',
+            'retard_jours' => $retard,
+            'penalite_appliquee' => $penaliteAppliquee,
+        ]);
     }
 
-    // GET /api/dashboard/retards
-    public function retards()
+    public function retards(): void
     {
-        $pdo = Flight::db();
-        $stmt = $pdo->query('
-            SELECT e.id, e.date_emprunt, e.date_retour,
-                   m.nom AS membre_nom, m.prenom AS membre_prenom,
-                   l.nom AS livre_nom,
-                   CAST(julianday(date(\'now\')) - julianday(e.date_retour) AS INTEGER) AS jours_retard
-            FROM emprunt e
-            JOIN membre m ON m.id = e.id_emprunter
-            JOIN livre l ON l.id = e.id_livre
-            JOIN etat_emprunt et ON et.id = e.id_etat
-            WHERE et.libelle IN (\'en cours\', \'en retard\')
-              AND e.date_retour < date(\'now\')
-            ORDER BY jours_retard DESC
-        ');
+        $stmt = $this->db->query(
+            'SELECT e.id, e.date_emprunt, e.date_retour, m.nom AS membre_nom, '
+            . 'm.prenom AS membre_prenom, l.nom AS livre_nom, '
+            . $this->retardExpression() . ' AS jours_retard '
+            . 'FROM emprunt e JOIN membre m ON m.id = e.id_emprunter '
+            . 'JOIN livre l ON l.id = e.id_livre JOIN etat_emprunt et ON et.id = e.id_etat '
+            . 'WHERE et.libelle = \'en cours\' AND e.date_retour < ' . $this->todayExpression() . ' '
+            . 'ORDER BY jours_retard DESC'
+        );
+        if ($stmt === false) {
+            throw new \RuntimeException('Impossible de récupérer les emprunts en retard.');
+        }
         $retards = $stmt->fetchAll();
-        Flight::json(['notifications' => $retards, 'total' => count($retards)]);
+        $this->app->json(['notifications' => $retards, 'total' => count($retards)]);
+    }
+
+    private function ajouterHistorique(int $idEmprunt, string $etat): void
+    {
+        $stmt = $this->db->prepare(
+            'INSERT INTO histo_emprunt (id_emprunt, id_etat, date_modification) '
+            . 'VALUES (?, (SELECT id FROM etat_emprunt WHERE libelle = ?), datetime(\'now\'))'
+        );
+        $stmt->execute([$idEmprunt, $etat]);
+    }
+
+    private function isDate(string $value): bool
+    {
+        $date = \DateTime::createFromFormat('!Y-m-d', $value);
+        return $date !== false && $date->format('Y-m-d') === $value;
+    }
+
+    /**
+     * Return a SQL expression for the number of days since the due date.
+     */
+    private function retardExpression(): string
+    {
+        return $this->driver === 'mysql'
+            ? 'DATEDIFF(CURDATE(), e.date_retour)'
+            : 'CAST(julianday(date(\'now\')) - julianday(e.date_retour) AS INTEGER)';
+    }
+
+    private function todayExpression(): string
+    {
+        return $this->driver === 'mysql' ? 'CURDATE()' : 'date(\'now\')';
     }
 }

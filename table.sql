@@ -92,3 +92,41 @@ CREATE TABLE conf_retard (
   nb_jour_retard INT NOT NULL,       -- seuil de déclenchement (ex: 0 = dès 1 jour)
   penalisation   INT NOT NULL        -- nb de jours de blocage
 );
+
+-- Données de démonstration (aucun compte avec mot de passe par défaut).
+INSERT INTO role_utilisateur (id, libelle, description) VALUES
+  (1, 'admin', 'Administration de la bibliothèque'),
+  (2, 'responsable', 'Gestion courante des prêts');
+
+INSERT INTO etat_emprunt (id, libelle, description) VALUES
+  (1, 'en cours', 'Emprunt non encore retourné'),
+  (2, 'terminé', 'Livre retourné'),
+  (3, 'en retard', 'Événement de retour en retard');
+
+INSERT INTO conf_retard (nb_jour_retard, penalisation) VALUES (0, 7);
+
+INSERT INTO auteur (id, nom, prenom) VALUES
+  (1, 'Hugo', 'Victor'),
+  (2, 'Camus', 'Albert'),
+  (3, 'Austen', 'Jane'),
+  (4, 'Verne', 'Jules'),
+  (5, 'Orwell', 'George');
+
+INSERT INTO type_livre (id, libelle, description) VALUES
+  (1, 'Roman', 'Œuvre de fiction en prose'),
+  (2, 'Science-fiction', 'Récit de fiction spéculative'),
+  (3, 'Classique', 'Œuvre reconnue du patrimoine littéraire');
+
+INSERT INTO livre (id, nom, id_auteur, date_publication, id_type_livre, est_disponible) VALUES
+  (1, 'Les Misérables', 1, '1862-01-01', 1, TRUE),
+  (2, 'Notre-Dame de Paris', 1, '1831-01-01', 3, TRUE),
+  (3, 'L’Étranger', 2, '1942-01-01', 3, TRUE),
+  (4, 'Orgueil et Préjugés', 3, '1813-01-28', 1, TRUE),
+  (5, 'Vingt mille lieues sous les mers', 4, '1870-01-01', 2, TRUE),
+  (6, '1984', 5, '1949-06-08', 2, TRUE);
+
+INSERT INTO membre (id, nom, prenom, telephone, email, date_naissance, penalise_jusqua) VALUES
+  (1, 'Martin', 'Camille', '0600000001', 'camille.martin@example.test', '1998-04-12', NULL),
+  (2, 'Bernard', 'Noah', '0600000002', 'noah.bernard@example.test', '2001-09-23', NULL),
+  (3, 'Dubois', 'Lina', '0600000003', 'lina.dubois@example.test', '1995-02-05', NULL),
+  (4, 'Thomas', 'Adam', '0600000004', 'adam.thomas@example.test', '2000-11-18', NULL);

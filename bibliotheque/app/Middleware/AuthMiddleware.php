@@ -3,19 +3,35 @@
 
 namespace App\Middleware;
 
-use Flight;
+use flight\Engine;
+use flight\Session;
 
 class AuthMiddleware
 {
+    /** @var Engine */
+    private $app;
+
+    /** @var Session */
+    private $session;
+
+    /**
+     * @param Engine $app
+     */
+    public function __construct(Engine $app, Session $session)
+    {
+        $this->app = $app;
+        $this->session = $session;
+    }
+
+    /** @param array<string,mixed> $params */
     public function before(array $params): void
     {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
-
-        if (!isset($_SESSION['utilisateur_id'])) {
-            Flight::json(['erreur' => 'Non authentifié'], 401);
-            Flight::stop();   // stoppe l'exécution de la route
+        if (!$this->session->get('utilisateur_id')) {
+            $this->app->response()->header('Content-Type', 'application/json');
+            $this->app->halt(
+                401,
+                json_encode(['erreur' => 'Non authentifié'], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)
+            );
         }
     }
 }

@@ -4,15 +4,17 @@
  * Application routes.
  *
  * @var \flight\net\Router $router
- * @var \flight\Engine<object> $app
+ * @var \flight\Engine $app
  * @var \App\Utils\Config $config
  */
 
 use App\Controller\HomeController;
 use App\Controller\AuthController;
+use App\Controller\AuteurController;
 use App\Controller\LivreController;
 use App\Controller\MembreController;
 use App\Controller\EmpruntController;
+use App\Controller\ResponsableController;
 use App\Middleware\SecurityHeadersMiddleware;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\RoleMiddleware;
@@ -31,9 +33,20 @@ $router->group('', function (Router $router) use ($config) {
 
         // ----- LIVRES -----
         $router->group('/livres', function (Router $router) {
-            $router->get('',           [LivreController::class, 'index']);
+            $router->get('',            [LivreController::class, 'index']);
             $router->get('/@id:[0-9]+', [LivreController::class, 'show']);
-            $router->post('',          [LivreController::class, 'store']);
+            $router->post('',           [LivreController::class, 'store']);
+            $router->put('/@id:[0-9]+', [LivreController::class, 'update']);
+            $router->delete('/@id:[0-9]+', [LivreController::class, 'destroy']);
+        }, [AuthMiddleware::class]);
+
+        // ----- AUTEURS -----
+        $router->group('/auteurs', function (Router $router) {
+            $router->get('',            [AuteurController::class, 'index']);
+            $router->get('/@id:[0-9]+', [AuteurController::class, 'show']);
+            $router->post('',           [AuteurController::class, 'store']);
+            $router->put('/@id:[0-9]+', [AuteurController::class, 'update']);
+            $router->delete('/@id:[0-9]+', [AuteurController::class, 'destroy']);
         }, [AuthMiddleware::class]);
 
         // ----- MEMBRES -----
@@ -41,6 +54,8 @@ $router->group('', function (Router $router) use ($config) {
             $router->get('',            [MembreController::class, 'index']);
             $router->get('/@id:[0-9]+', [MembreController::class, 'show']);
             $router->post('',           [MembreController::class, 'store']);
+            $router->put('/@id:[0-9]+', [MembreController::class, 'update']);
+            $router->delete('/@id:[0-9]+', [MembreController::class, 'destroy']);
         }, [AuthMiddleware::class]);
 
         // ----- EMPRUNTS -----
@@ -56,9 +71,14 @@ $router->group('', function (Router $router) use ($config) {
 
             // CRUD admin uniquement
             $router->group('/admin', function (Router $router) {
-                // ex: suppression définitive
-                // $router->delete('/livres/@id:[0-9]+', [LivreController::class, 'destroy']);
+                $router->group('/responsables', function (Router $router) {
+                    $router->get('',            [ResponsableController::class, 'index']);
+                    $router->get('/@id:[0-9]+', [ResponsableController::class, 'show']);
+                    $router->post('',           [ResponsableController::class, 'store']);
+                    $router->put('/@id:[0-9]+', [ResponsableController::class, 'update']);
+                    $router->delete('/@id:[0-9]+', [ResponsableController::class, 'destroy']);
+                });
             }, [RoleMiddleware::class]);
-        }, [AuthMiddleware::class]);
+            }, [AuthMiddleware::class]);
     }
 }, [SecurityHeadersMiddleware::class]);

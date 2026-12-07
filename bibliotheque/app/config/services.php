@@ -4,7 +4,7 @@
  * Services + Dice DI wiring.
  *
  * Bootstrap (web) provides:
- *   @var \flight\Engine<object> $app
+ *   @var \flight\Engine $app
  *   @var \App\Utils\Config      $config
  *   @var string                 $projectRoot
  *   @var string                 $ds
@@ -24,7 +24,6 @@ use flight\Session;
 use Tracy\Debugger;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
-use Flight;
 
 // Runway loads config.php then services.php for config:get/set. No Engine yet.
 if (!isset($app) || !($app instanceof Engine) || !($config instanceof Config)) {
@@ -55,18 +54,10 @@ if (Debugger::$showBar === true && PHP_SAPI !== 'cli' && class_exists(TracyExten
 // Database (SimplePdo) — optional if driver is empty
 // ---------------------------------------------------------------------------
 $db = null;
-// if (DatabaseFactory::isEnabled($config)) {
-//     $db = DatabaseFactory::create($config);
-//     // Optional Flight::db() for ecosystem code; app layer should inject SimplePdo
-//     $app->map('db', function () use ($db) {
-//         return $db;
-//     });
-// }
-
-
 if (DatabaseFactory::isEnabled($config)) {
-    Flight::register('db', SimplePdo::class, [], function () use ($config) {
-        return DatabaseFactory::create($config);
+    $db = DatabaseFactory::create($config);
+    $app->map('db', function () use ($db) {
+        return $db;
     });
 }
 // ---------------------------------------------------------------------------
