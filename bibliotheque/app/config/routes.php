@@ -25,9 +25,20 @@ $router->group('', function (Router $router) use ($config) {
     $router->get('/', [HomeController::class, 'index']);
     $router->get('/hello', [HomeController::class, 'hello']);
 
+    // Interface de consultation des données déjà disponibles dans l'API.
+    $router->get('/bibliotheque', [HomeController::class, 'library']);
+
     // Routes auth (accessibles sans être connecté)
     $router->post('/login',  [AuthController::class, 'login']);
+    $router->get('/login',   [AuthController::class, 'form']);
     $router->post('/logout', [AuthController::class, 'logout']);
+
+    $router->group('', function (Router $router) {
+        $router->get('/admin', [HomeController::class, 'admin']);
+    }, [AuthMiddleware::class, RoleMiddleware::class]);
+    $router->group('', function (Router $router) {
+        $router->get('/responsable', [HomeController::class, 'responsable']);
+    }, [AuthMiddleware::class]);
 
     // Tout ce qui suit nécessite une connexion ET une base active
     if (DatabaseFactory::isEnabled($config)) {
@@ -36,6 +47,8 @@ $router->group('', function (Router $router) use ($config) {
         $router->group('/livres', function (Router $router) {
             $router->get('',            [LivreController::class, 'index']);
             $router->get('/@id:[0-9]+', [LivreController::class, 'show']);
+        });
+        $router->group('/livres', function (Router $router) {
             $router->post('',           [LivreController::class, 'store']);
             $router->put('/@id:[0-9]+', [LivreController::class, 'update']);
             $router->delete('/@id:[0-9]+', [LivreController::class, 'destroy']);
@@ -45,6 +58,8 @@ $router->group('', function (Router $router) use ($config) {
         $router->group('/auteurs', function (Router $router) {
             $router->get('',            [AuteurController::class, 'index']);
             $router->get('/@id:[0-9]+', [AuteurController::class, 'show']);
+        });
+        $router->group('/auteurs', function (Router $router) {
             $router->post('',           [AuteurController::class, 'store']);
             $router->put('/@id:[0-9]+', [AuteurController::class, 'update']);
             $router->delete('/@id:[0-9]+', [AuteurController::class, 'destroy']);
@@ -54,6 +69,8 @@ $router->group('', function (Router $router) use ($config) {
         $router->group('/membres', function (Router $router) {
             $router->get('',            [MembreController::class, 'index']);
             $router->get('/@id:[0-9]+', [MembreController::class, 'show']);
+        });
+        $router->group('/membres', function (Router $router) {
             $router->post('',           [MembreController::class, 'store']);
             $router->put('/@id:[0-9]+', [MembreController::class, 'update']);
             $router->delete('/@id:[0-9]+', [MembreController::class, 'destroy']);
@@ -62,6 +79,8 @@ $router->group('', function (Router $router) use ($config) {
         // ----- EMPRUNTS -----
         $router->group('/emprunts', function (Router $router) {
             $router->get('',                    [EmpruntController::class, 'index']);
+        });
+        $router->group('/emprunts', function (Router $router) {
             $router->post('',                   [EmpruntController::class, 'store']);
             $router->post('/@id:[0-9]+/retour', [EmpruntController::class, 'retour']);
         }, [AuthMiddleware::class]);

@@ -1,0 +1,18 @@
+{% extends 'layout.twig' %}
+{% block title %}Connexion — Bibliothèque{% endblock %}
+{% block body %}
+<div class="auth-card">
+    <div class="brand-mark">B</div>
+    <p class="eyebrow">ESPACE SÉCURISÉ</p>
+    <h1>Bienvenue</h1>
+    <p class="muted">Connectez-vous à votre espace bibliothèque.</p>
+    {% if erreur %}<div class="alert">{{ erreur }}</div>{% endif %}
+    <form method="post" action="{{ base_url }}login">
+        <label for="email">Adresse e-mail</label>
+        <input id="email" name="email" type="email" required autocomplete="email">
+        <label for="mdp">Mot de passe</label>
+        <input id="mdp" name="mdp" type="password" required autocomplete="current-password">
+        <button type="submit">Se connecter</button>
+    </form>
+</div>
+{% endblock %}

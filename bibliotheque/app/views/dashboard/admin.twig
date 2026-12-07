@@ -1,0 +1,6 @@
+{% extends 'layout.twig' %}
+{% block title %}Administration — Bibliothèque{% endblock %}
+{% block body %}
+<div class="hero admin-hero"><p class="eyebrow">ESPACE ADMINISTRATEUR</p><h1>Bonjour, administrateur</h1><p>Gérez le catalogue, les membres et les comptes responsables.</p></div>
+<div class="dashboard-grid"><a class="dash-card" href="{{ base_url }}bibliotheque"><span>▦</span><h2>Catalogue</h2><p>Livres, auteurs, membres et emprunts</p></a><a class="dash-card" href="{{ base_url }}api/admin/responsables"><span>♙</span><h2>Responsables</h2><p>Administrer les comptes utilisateurs</p></a></div>
+{% endblock %}

@@ -1,0 +1,6 @@
+{% extends 'layout.twig' %}
+{% block title %}Espace responsable — Bibliothèque{% endblock %}
+{% block body %}
+<div class="hero resp-hero"><p class="eyebrow">ESPACE RESPONSABLE</p><h1>Bonjour, responsable</h1><p>Retrouvez rapidement les informations utiles à la gestion des prêts.</p></div>
+<div class="dashboard-grid"><a class="dash-card" href="{{ base_url }}bibliotheque"><span>▦</span><h2>Bibliothèque</h2><p>Consulter les livres, auteurs et membres</p></a><a class="dash-card" href="{{ base_url }}emprunts"><span>↗</span><h2>Emprunts</h2><p>Suivre les prêts en cours et les retours</p></a></div>
+{% endblock %}

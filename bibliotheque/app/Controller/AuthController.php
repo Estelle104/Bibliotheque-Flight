@@ -42,6 +42,10 @@ class AuthController
         $utilisateur = $stmt->fetch();
 
         if (!$utilisateur || !password_verify($motDePasse, $utilisateur['mdp'])) {
+            if (str_contains($this->app->request()->header('Accept'), 'text/html')) {
+                $this->app->render('auth/login', ['erreur' => 'Identifiants incorrects']);
+                return;
+            }
             $this->app->json(['erreur' => 'Identifiants incorrects'], 401);
             return;
         }
@@ -51,10 +55,20 @@ class AuthController
         $this->session->set('utilisateur_role', (int) $utilisateur['id_role']);
         $this->session->commit();
 
+        if (str_contains($this->app->request()->header('Accept'), 'text/html')) {
+            $this->app->redirect((int) $utilisateur['id_role'] === 1 ? '/admin' : '/responsable');
+            return;
+        }
+
         $this->app->json([
             'message' => 'Connecté',
             'utilisateur' => $utilisateur['nom'],
         ]);
+    }
+
+    public function form(): void
+    {
+        $this->app->render('auth/login', ['erreur' => null]);
     }
 
     // POST /logout
