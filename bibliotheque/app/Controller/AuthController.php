@@ -71,11 +71,39 @@ class AuthController
         $this->app->render('auth/login', ['erreur' => null]);
     }
 
+    public function home(): void
+    {
+        if (!$this->session->get('utilisateur_id')) {
+            $this->form();
+            return;
+        }
+
+        $roleId = filter_var($this->session->get('utilisateur_role'), FILTER_VALIDATE_INT);
+        if ($roleId === 1) {
+            $this->app->redirect('/admin');
+            return;
+        }
+        if ($roleId === 2) {
+            $this->app->redirect('/responsable');
+            return;
+        }
+
+        $this->session->clear();
+        $this->session->commit();
+        $this->form();
+    }
+
     // POST /logout
     public function logout(): void
     {
         $this->session->clear();
         $this->session->commit();
+
+        if (str_contains($this->app->request()->header('Accept'), 'text/html')) {
+            $this->app->redirect('/');
+            return;
+        }
+
         $this->app->json(['message' => 'Déconnecté']);
     }
 }

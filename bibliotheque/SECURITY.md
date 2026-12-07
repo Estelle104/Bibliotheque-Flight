@@ -81,6 +81,7 @@ When adding pages with third-party scripts, styles, or iframes, **update CSP del
 - When you add login: regenerate session id after privilege change; use HTTPS in production; set cookie flags appropriately for your deploy.
 - Do not store passwords in plain text; use `password_hash` / `password_verify` (or a maintained auth library).
 - CSRF protection is **not** shipped by default in this minimal skeleton — if you add cookie-session form POSTs that change state, add CSRF (or equivalent) and document it; see Flight security docs.
+- Login, logout, admin penalty-setting changes, and loan creation/return use `CsrfMiddleware` with a session-bound token submitted in the request body. Apply the same protection to any new state-changing cookie-session forms.
 
 ---
 

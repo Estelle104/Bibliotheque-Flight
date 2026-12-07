@@ -16,6 +16,7 @@
 
 use App\Utils\Config;
 use App\Utils\DatabaseFactory;
+use App\Middleware\CsrfMiddleware;
 use Dice\Dice;
 use flight\database\SimplePdo;
 use flight\debug\tracy\TracyExtensionLoader;
@@ -24,6 +25,7 @@ use flight\Session;
 use Tracy\Debugger;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
+use Twig\TwigFunction;
 
 // Runway loads config.php then services.php for config:get/set. No Engine yet.
 if (!isset($app) || !($app instanceof Engine) || !($config instanceof Config)) {
@@ -106,6 +108,14 @@ if (PHP_SAPI === 'cli') {
     $sessionOptions['start_session'] = false;
 }
 $session = new Session($sessionOptions);
+$csrf = new CsrfMiddleware($app, $session);
+
+$twig->addFunction(new TwigFunction('is_authenticated', function () use ($session): bool {
+    return (bool) $session->get('utilisateur_id');
+}));
+$twig->addFunction(new TwigFunction('csrf_token', function () use ($csrf): string {
+    return $csrf->issueToken();
+}));
 
 // ---------------------------------------------------------------------------
 // Dice + Engine substitutions (required — see Flight DI docs)

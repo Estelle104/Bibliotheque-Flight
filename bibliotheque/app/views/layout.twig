@@ -35,6 +35,9 @@
         }
         header .brand { font-weight: 700; letter-spacing: 0.02em; }
         header nav { display: flex; gap: 1rem; font-size: 0.95rem; }
+        .logout-form { margin-left: auto; }
+        .logout-form button { width: auto; margin: 0; padding: .6rem .9rem; }
+        @media(max-width:700px) { header { flex-wrap:wrap; } .logout-form { margin-left:0; } }
         main { max-width: 720px; margin: 2rem auto; padding: 0 1.5rem; }
         .card {
             background: var(--panel);
@@ -62,13 +65,19 @@
         input { width: 100%; padding: .8rem; border-radius: 8px; border: 1px solid var(--border); background: #fbfdff; color: var(--text); }
         button { width: 100%; margin-top: 1.5rem; padding: .85rem; border: 0; border-radius: 8px; background: var(--accent); color: white; font-weight: 700; cursor: pointer; }
         .alert { padding: .75rem; margin-top: 1rem; color: #991b1b; background: #fee2e2; border-radius: 8px; }
-        .hero { padding: 2.5rem; border-radius: 18px; margin-bottom: 1rem; }
-        .admin-hero { background: linear-gradient(120deg, #dceaff, #f4f8ff); color: #173b72; }
-        .resp-hero { background: linear-gradient(120deg, #dff7ef, #f3fbf8); color: #155c4d; }
-        .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
-        .dash-card { display: block; padding: 1.5rem; border-radius: 14px; background: var(--panel); border: 1px solid var(--border); color: var(--text); box-shadow: 0 8px 24px rgba(31, 55, 88, .06); }
-        .dash-card:hover { border-color: var(--accent); text-decoration: none; transform: translateY(-2px); }
-        .dash-card span { font-size: 1.8rem; color: var(--accent); }
+        .hero { position: relative; overflow: hidden; padding: clamp(1.6rem, 4vw, 3rem); border: 1px solid var(--border); border-radius: 22px; margin-bottom: 1.5rem; box-shadow: 0 16px 40px rgba(31, 55, 88, .08); }
+        .hero h1 { margin: .2rem 0 .55rem; font-size: clamp(2rem, 4vw, 2.65rem); letter-spacing: -.04em; }
+        .hero p:last-child { max-width: 58ch; margin-bottom: 0; }
+        .admin-hero { background: radial-gradient(ellipse at 92% 10%, rgba(255,255,255,.9), transparent 40%), linear-gradient(120deg, #dceaff, #f4f8ff); color: #173b72; }
+        .resp-hero { background: radial-gradient(ellipse at 92% 10%, rgba(255,255,255,.9), transparent 40%), linear-gradient(120deg, #dff7ef, #f3fbf8); color: #155c4d; }
+        .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 1rem; }
+        .dash-card { position: relative; display: flex; min-height: 205px; flex-direction: column; align-items: flex-start; padding: 1.35rem; border-radius: 18px; background: var(--panel); border: 1px solid var(--border); color: var(--text); box-shadow: 0 8px 24px rgba(31, 55, 88, .06); transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+        .dash-card:hover { border-color: #9dbcf4; text-decoration: none; transform: translateY(-3px); box-shadow: 0 16px 32px rgba(31, 55, 88, .12); }
+        .dash-card:focus-visible { outline: 3px solid rgba(37, 99, 235, .35); outline-offset: 3px; }
+        .dash-card span { display: grid; width: 48px; height: 48px; place-items: center; border-radius: 14px; margin-bottom: 1rem; background: #edf4ff; color: var(--accent); font-size: 1.5rem; }
+        .dash-card h2 { margin: 0 0 .4rem; font-size: 1.1rem; }
+        .dash-card p { margin: 0; color: var(--muted); font-size: .92rem; }
+        @media (prefers-reduced-motion: reduce) { .dash-card { transition: none; } .dash-card:hover { transform: none; } }
         .search-form { display:flex; gap:.6rem; margin:1.2rem 0; }
         .search-form button { width:auto; margin:0; padding:.7rem 1rem; }
         table { width:100%; border-collapse:collapse; }
@@ -86,6 +95,12 @@
             <a href="{{ base_url }}bibliotheque">Bibliothèque</a>
             <a href="{{ base_url }}posts">Posts</a>
         </nav>
+        {% if is_authenticated() %}
+        <form class="logout-form" method="post" action="{{ base_url }}logout">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit">Déconnexion</button>
+        </form>
+        {% endif %}
     </header>
     <main>
         {% block body %}{% endblock %}

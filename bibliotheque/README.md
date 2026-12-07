@@ -61,7 +61,12 @@ and members. No default login or password is seeded. Once an administrator
 account has been provisioned, the authenticated JSON routes are `/livres`,
 `/auteurs`, `/membres`, and `/emprunts`; overdue-loan notifications are
 available at `/api/dashboard/retards`. Administrator-only responsible
-management is under `/api/admin/responsables`.
+management is under `/api/admin/responsables`. The administrator dashboard
+also provides overdue-loan and penalty settings pages, while the responsible
+workspace separates current loans, new loans, late returns, and loan history
+under `/responsable/emprunts/*`; loan lists are searchable and paginated.
+Unauthenticated visits to `/` open the login page; authenticated visits go to
+the dashboard for the user's role.
 
 ### Docker
 

@@ -12,7 +12,10 @@ décrit pas forcément les droits prévus à terme.
 | Auteurs (`/auteurs`) : lister, consulter un auteur, créer, modifier et supprimer | Oui | Oui | Non |
 | Membres (`/membres`) : lister, consulter un membre, créer, modifier et supprimer | Oui | Oui | Non |
 | Emprunts (`/emprunts`) : lister, créer un emprunt et enregistrer un retour | Oui | Oui | Non |
+| Interface responsable (`/responsable/emprunts/*`) : créer un prêt, gérer les prêts en cours, retards et historique | Oui | Oui | Non |
 | Retards (`GET /api/dashboard/retards`) : consulter les notifications | Oui | Oui | Non |
+| Interface des retards (`GET /admin/retards`) | Oui | Non | Non |
+| Paramètres des pénalités (`GET /admin/parametres`, `POST /api/admin/config-retard`) | Oui | Non | Non |
 | Gestion des responsables (`/api/admin/responsables`) : lister, consulter, créer, modifier et supprimer des comptes | Oui | Non | Non |
 
 ## Détail des routes
@@ -33,13 +36,22 @@ Pour les responsables, les opérations CRUD sont disponibles sous
 
 - Toute route protégée nécessite une session ouverte. Sans connexion, l’API
   répond normalement avec le statut `401`.
+- La création d’un emprunt et l’enregistrement d’un retour exigent également
+  le jeton CSRF de la session, transmis par l’interface responsable.
+- L’interface responsable sépare les prêts en cours, la création d’un prêt,
+  les retards et l’historique; les listes sont paginées et filtrables.
 - La gestion des responsables exige en plus le rôle `admin`. Un responsable
   connecté qui tente ces routes reçoit normalement `403`.
+- L’interface de consultation des retards et la configuration des pénalités
+  sont réservées à l’administrateur. La modification des paramètres vérifie un
+  jeton CSRF associé à la session.
 - **Dans le code actuel, administrateur et responsable ont les mêmes droits
   sur les livres, auteurs, membres, emprunts et notifications de retard.**
   Seule la gestion des comptes responsables est réservée à l’administrateur.
 - La connexion et la déconnexion sont accessibles sans authentification. La
   déconnexion efface la session si elle existe.
+- Les formulaires de connexion et de déconnexion exigent un jeton CSRF obtenu
+  depuis la page de connexion.
 - Les routes de gestion ne sont enregistrées que si une base de données est
   activée.
 
