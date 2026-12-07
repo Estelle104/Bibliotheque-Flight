@@ -35,6 +35,7 @@ $router->group('', function (Router $router) use ($config) {
 
     $router->group('', function (Router $router) {
         $router->get('/admin', [HomeController::class, 'admin']);
+        $router->get('/admin/membres', [HomeController::class, 'members']);
     }, [AuthMiddleware::class, RoleMiddleware::class]);
     $router->group('', function (Router $router) {
         $router->get('/responsable', [HomeController::class, 'responsable']);

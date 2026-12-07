@@ -61,4 +61,9 @@ class HomeController
     {
         $this->app->render('dashboard/responsable');
     }
+
+    public function members(): void
+    {
+        $this->app->render('dashboard/membres');
+    }
 }
