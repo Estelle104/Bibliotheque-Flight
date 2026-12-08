@@ -6,6 +6,7 @@ namespace Tests\Unit;
 
 use App\Controller\MembreController;
 use App\Controller\EmpruntController;
+use App\Middleware\CsrfMiddleware;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -136,13 +137,14 @@ class LibraryControllerTest extends TestCase
             'date_retour' => date('Y-m-d', strtotime('+7 days')),
         ]);
         $app = $this->createEngineMock($request);
+        $csrf = new CsrfMiddleware($app, $session);
         $app->expects($this->once())
             ->method('json')
             ->with($this->callback(static function (array $payload): bool {
                 return isset($payload['id_emprunt']);
             }), 201);
 
-        (new EmpruntController($app, $this->db, $session))->store();
+        (new EmpruntController($app, $this->db, $session, $csrf))->store();
         $this->assertSame(0, (int) $this->scalar('SELECT est_disponible FROM livre WHERE id = 1'));
 
         $request->data = new Collection([
@@ -151,6 +153,7 @@ class LibraryControllerTest extends TestCase
             'date_retour' => date('Y-m-d', strtotime('+7 days')),
         ]);
         $secondApp = $this->createEngineMock($request);
+        $secondCsrf = new CsrfMiddleware($secondApp, $session);
         $secondApp->expects($this->once())
             ->method('json')
             ->with(
@@ -160,9 +163,55 @@ class LibraryControllerTest extends TestCase
                 400
             );
 
-        (new EmpruntController($secondApp, $this->db, $session))->store();
+        (new EmpruntController($secondApp, $this->db, $session, $secondCsrf))->store();
         $this->assertSame(1, $this->countRows('emprunt'));
         $this->assertSame(1, (int) $this->scalar('SELECT est_disponible FROM livre WHERE id = 2'));
+    }
+
+    public function testOverdueLoansAreSearchableAndPaginated(): void
+    {
+        $stmt = $this->db->prepare(
+            'INSERT INTO utilisateur (nom, prenom, email, mdp, id_role) VALUES (?, ?, ?, ?, ?)'
+        );
+        $stmt->execute([
+            'Test',
+            'Responsable',
+            'retards@example.test',
+            password_hash('unit-test-password', PASSWORD_DEFAULT),
+            2,
+        ]);
+        $idResponsable = (int) $this->db->lastInsertId();
+
+        $stmt = $this->db->prepare(
+            'INSERT INTO emprunt (id_livre, id_emprunter, id_utilisateur, date_emprunt, date_retour, id_etat) '
+            . 'VALUES (?, ?, ?, ?, ?, ?)'
+        );
+        for ($i = 0; $i < 21; $i++) {
+            $stmt->execute([
+                1,
+                1,
+                $idResponsable,
+                date('Y-m-d', strtotime('-10 days')),
+                date('Y-m-d', strtotime('-2 days')),
+                1,
+            ]);
+        }
+
+        $request = new Request();
+        $request->query = new Collection(['q' => 'Misérables', 'page' => 2]);
+        $app = $this->createEngineMock($request);
+        $app->expects($this->once())
+            ->method('json')
+            ->with($this->callback(static function (array $payload): bool {
+                return count($payload['notifications']) === 1
+                    && $payload['page'] === 2
+                    && $payload['parpage'] === 20
+                    && $payload['total'] === 21;
+            }));
+
+        $session = new Session(['test_mode' => true, 'test_session_id' => uniqid('retards-test-', true)]);
+        $csrf = new CsrfMiddleware($app, $session);
+        (new EmpruntController($app, $this->db, $session, $csrf))->retards();
     }
 
     /**
