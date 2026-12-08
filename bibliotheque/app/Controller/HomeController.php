@@ -66,4 +66,22 @@ class HomeController
     {
         $this->app->render('dashboard/membres');
     }
+
+    public function adminResource(string $resource): void
+    {
+        $resources = [
+            'livres' => ['title' => 'Gestion des livres', 'endpoint' => 'livres', 'fields' => ['nom', 'id_auteur', 'date_publication', 'id_type_livre']],
+            'auteurs' => ['title' => 'Gestion des auteurs', 'endpoint' => 'auteurs', 'fields' => ['nom', 'prenom']],
+            'responsables' => ['title' => 'Gestion des utilisateurs', 'endpoint' => 'api/admin/responsables', 'fields' => ['nom', 'prenom', 'email', 'mdp', 'id_role']],
+        ];
+        if (!isset($resources[$resource])) {
+            $this->app->notFound();
+            return;
+        }
+        $this->app->render('dashboard/resource', ['resource' => $resources[$resource]]);
+    }
+
+    public function books(): void { $this->adminResource('livres'); }
+    public function authors(): void { $this->adminResource('auteurs'); }
+    public function users(): void { $this->adminResource('responsables'); }
 }

@@ -1,4 +1,10 @@
-<style nonce="{{ csp_nonce }}">
+<?php
+/** @var string $csp_nonce */
+/** @var string $base_url */
+/** @var callable(mixed): string $escape */
+/** @var callable(mixed): string $json */
+?>
+<style nonce="<?= $escape($csp_nonce) ?>">
     .retards-toolbar { display:flex; gap:.6rem; align-items:center; flex-wrap:wrap; margin-bottom:.8rem; }
     .retards-toolbar input { flex:1; min-width:200px; }
     .retards-toolbar button,.retards-pagination button { width:auto; margin:0; padding:.55rem .8rem; }
@@ -15,8 +21,8 @@
 <p id="retards-count" class="muted">Chargement des retards…</p>
 <div id="retards-list" class="retards-table" aria-live="polite"></div>
 <div id="retards-pagination" class="retards-pagination"></div>
-<script nonce="{{ csp_nonce }}">
-const base = '{{ base_url }}';
+<script nonce="<?= $escape($csp_nonce) ?>">
+const base = <?= $json($base_url) ?>;
 const escapeRetardHtml = value => String(value ?? '').replace(/[&<>'"]/g, character => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#039;', '"': '&quot;'
 }[character]));

@@ -1,9 +1,14 @@
-{% extends 'layout.twig' %}
-
-{% block title %}Nouveau prêt — Bibliothèque{% endblock %}
-
-{% block head %}
-<style nonce="{{ csp_nonce }}">
+<?php
+/** @var string $csp_nonce */
+/** @var string $base_url */
+/** @var string $csrf_token */
+/** @var string $active_section */
+/** @var callable(mixed): string $escape */
+/** @var callable(mixed): string $json */
+$title = 'Nouveau prêt — Bibliothèque';
+ob_start();
+?>
+<style nonce="<?= $escape($csp_nonce) ?>">
     .new-loan-page { max-width:900px; margin:auto; }
     .new-loan-header h1 { margin:.25rem 0; }
     .responsable-nav { display:flex; flex-wrap:wrap; gap:.5rem; margin:1rem 0 1.5rem; padding:.45rem; background:#e9eff8; border-radius:12px; }
@@ -28,16 +33,17 @@
     .form-notice.error { color:#991b1b; background:#fee2e2; }
     @media(max-width:700px) { .lookups { grid-template-columns:1fr; } .responsable-nav { gap:.25rem; } .responsable-nav a { padding:.5rem; font-size:.9rem; } }
 </style>
-{% endblock %}
-
-{% block body %}
+<?php
+$page_head = ob_get_clean();
+ob_start();
+?>
 <div class="new-loan-page">
     <div class="new-loan-header">
         <p class="eyebrow">ESPACE RESPONSABLE · PRÊTS</p>
         <h1>Nouveau prêt</h1>
         <p class="muted">Recherchez le livre et le membre pour éviter de parcourir de longues listes.</p>
     </div>
-    {% include 'dashboard/_responsable-emprunts-nav.twig' %}
+    <?php include __DIR__ . '/_responsable-emprunts-nav.php'; ?>
 
     <section class="new-loan-panel">
         <div class="lookups">
@@ -68,22 +74,23 @@
         </div>
 
         <form id="loan-form">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="csrf_token" value="<?= $escape($csrf_token) ?>">
             <label class="due-date" for="date_retour">Date de retour prévue</label>
             <input class="due-date" id="date_retour" name="date_retour" type="date" required>
             <div class="form-actions">
                 <button type="submit">Créer le prêt</button>
-                <a href="{{ base_url }}responsable/emprunts">Voir les prêts en cours</a>
+                <a href="<?= $escape($base_url) ?>responsable/emprunts">Voir les prêts en cours</a>
             </div>
             <p id="loan-status" class="form-notice" role="status" hidden></p>
         </form>
     </section>
 </div>
-{% endblock %}
-
-{% block body_scripts %}
-<script nonce="{{ csp_nonce }}">
-const base = '{{ base_url }}';
+<?php
+$content = ob_get_clean();
+ob_start();
+?>
+<script nonce="<?= $escape($csp_nonce) ?>">
+const base = <?= $json($base_url) ?>;
 const bookSelect = document.querySelector('#book-select');
 const memberSelect = document.querySelector('#member-select');
 
@@ -199,4 +206,6 @@ today.setMinutes(today.getMinutes() - today.getTimezoneOffset());
 document.querySelector('#date_retour').min = today.toISOString().slice(0, 10);
 Promise.all([loadBooks(), loadMembers()]).catch(error => showStatus(error.message, true));
 </script>
-{% endblock %}
+<?php
+$page_scripts = ob_get_clean();
+include __DIR__ . '/../layout.php';

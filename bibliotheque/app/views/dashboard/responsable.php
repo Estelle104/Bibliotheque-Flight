@@ -1,9 +1,11 @@
-{% extends 'layout.twig' %}
-
-{% block title %}Espace responsable — Bibliothèque{% endblock %}
-
-{% block head %}
-<style nonce="{{ csp_nonce }}">
+<?php
+/** @var string $csp_nonce */
+/** @var string $base_url */
+/** @var callable(mixed): string $escape */
+$title = 'Espace responsable — Bibliothèque';
+ob_start();
+?>
+<style nonce="<?= $escape($csp_nonce) ?>">
     main { max-width: 1200px; }
     .responsable-home { max-width: 1100px; margin: auto; }
     .responsable-hero { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5rem; }
@@ -21,9 +23,10 @@
     .resource-card h2 { margin: 0 0 .2rem; font-size: 1rem; }
     @media (max-width: 600px) { .responsable-hero { flex-direction: column; gap: .5rem; } .dashboard-section-heading { align-items: flex-start; flex-direction: column; } .resource-card { max-width: none; } }
 </style>
-{% endblock %}
-
-{% block body %}
+<?php
+$page_head = ob_get_clean();
+ob_start();
+?>
 <div class="responsable-home">
     <section class="hero resp-hero responsable-hero">
         <div>
@@ -42,10 +45,10 @@
             </div>
         </div>
         <div class="dashboard-grid">
-            <a class="dash-card loan-card" href="{{ base_url }}responsable/emprunts/nouveau"><span aria-hidden="true">＋</span><h2>Nouveau prêt</h2><p>Enregistrer un emprunt pour un membre</p></a>
-            <a class="dash-card" href="{{ base_url }}responsable/emprunts"><span aria-hidden="true">↗</span><h2>Prêts en cours</h2><p>Rechercher un prêt et enregistrer un retour</p></a>
-            <a class="dash-card" href="{{ base_url }}responsable/emprunts/retards"><span aria-hidden="true">⚠</span><h2>Retards</h2><p>Consulter les retours à traiter</p></a>
-            <a class="dash-card" href="{{ base_url }}responsable/emprunts/historique"><span aria-hidden="true">◷</span><h2>Historique</h2><p>Retrouver les emprunts terminés</p></a>
+            <a class="dash-card loan-card" href="<?= $escape($base_url) ?>responsable/emprunts/nouveau"><span aria-hidden="true">＋</span><h2>Nouveau prêt</h2><p>Enregistrer un emprunt pour un membre</p></a>
+            <a class="dash-card" href="<?= $escape($base_url) ?>responsable/emprunts"><span aria-hidden="true">↗</span><h2>Prêts en cours</h2><p>Rechercher un prêt et enregistrer un retour</p></a>
+            <a class="dash-card" href="<?= $escape($base_url) ?>responsable/emprunts/retards"><span aria-hidden="true">⚠</span><h2>Retards</h2><p>Consulter les retours à traiter</p></a>
+            <a class="dash-card" href="<?= $escape($base_url) ?>responsable/emprunts/historique"><span aria-hidden="true">◷</span><h2>Historique</h2><p>Retrouver les emprunts terminés</p></a>
         </div>
     </section>
 
@@ -56,7 +59,10 @@
                 <p>Consultez les informations de la bibliothèque.</p>
             </div>
         </div>
-        <a class="dash-card resource-card" href="{{ base_url }}bibliotheque"><span aria-hidden="true">▦</span><div><h2>Bibliothèque</h2><p>Livres, auteurs et membres</p></div></a>
+        <a class="dash-card resource-card" href="<?= $escape($base_url) ?>bibliotheque"><span aria-hidden="true">▦</span><div><h2>Bibliothèque</h2><p>Livres, auteurs et membres</p></div></a>
     </section>
 </div>
-{% endblock %}
+<?php
+$content = ob_get_clean();
+$page_scripts = '';
+include __DIR__ . '/../layout.php';
