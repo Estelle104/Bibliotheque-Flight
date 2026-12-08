@@ -28,6 +28,21 @@ class AuthController
         $this->session = $session;
     }
 
+    public function inscription($nom, $prenom, $email, $mdp){
+        $message = "";
+        $stmt = $this->db->prepare('INSERT INTO utilisateur (nom, prenom, email,mdp, id_role) VALUES (?,?,?,?)');
+        if(isset($nom) && isset($prenom) && isset($email) && isset($mdp)){
+            $stmt->execute([$nom, $prenom, $email, password_hash($mdp, PASSWORD_DEFAULT), 2]);
+            $id_utilisateurs = (int) $this->db->lastInsertId();
+            $message = "Utilisateur " . $nom ."avec id = ". $id_utilisateurs ." crée avecsucces ";
+        }
+        else{
+            $message = "Veuillez remplir tous les champs";
+        }
+        return $message;
+    }
+
+
     // POST /login
     public function login(): void
     {

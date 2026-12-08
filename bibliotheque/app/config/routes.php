@@ -37,6 +37,8 @@ $router->group('', function (Router $router) use ($config) {
         $router->post('/logout', [AuthController::class, 'logout']);
     }, [CsrfMiddleware::class]);
 
+    // Routes pour l'inscription
+
     $router->group('', function (Router $router) {
         $router->get('/admin', [HomeController::class, 'admin']);
         $router->get('/admin/membres', [HomeController::class, 'members']);
