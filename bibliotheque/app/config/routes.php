@@ -117,6 +117,6 @@ $router->group('', function (Router $router) use ($config) {
                     $router->post('/config-retard', [AdminController::class, 'updateRetardConfiguration']);
                 }, [CsrfMiddleware::class]);
             }, [RoleMiddleware::class]);
-            }, [AuthMiddleware::class]);
+        }, [AuthMiddleware::class]);
     }
 }, [SecurityHeadersMiddleware::class]);
