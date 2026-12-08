@@ -73,7 +73,8 @@
                 <p>Accédez rapidement aux opérations courantes.</p>
             </div>
             <div class="action-list">
-                <a class="action" href="{{ base_url }}bibliotheque"><span class="action-icon" aria-hidden="true">📚</span><span><strong>Catalogue</strong><small>Consulter les livres et les auteurs</small></span></a>
+                <a class="action" href="{{ base_url }}admin/livres"><span class="action-icon" aria-hidden="true">📚</span><span><strong>Livres</strong><small>Ajouter, modifier ou supprimer</small></span></a>
+                <a class="action" href="{{ base_url }}admin/auteurs"><span class="action-icon" aria-hidden="true">✍</span><span><strong>Auteurs</strong><small>Ajouter, modifier ou supprimer</small></span></a>
                 <a class="action" href="{{ base_url }}admin/membres"><span class="action-icon" aria-hidden="true">👥</span><span><strong>Membres</strong><small>Ajouter et gérer les adhérents</small></span></a>
                 <a class="action" href="{{ base_url }}emprunts"><span class="action-icon" aria-hidden="true">↗</span><span><strong>Emprunts</strong><small>Suivre les prêts et les retours</small></span></a>
                 <a class="action" href="{{ base_url }}admin/retards"><span class="action-icon" aria-hidden="true">⚠</span><span><strong>Retards</strong><small>Consulter les emprunts en retard</small></span></a>
@@ -86,7 +87,7 @@
                 <h2>Administration des utilisateurs</h2>
                 <p>Gérez les comptes ayant accès à l’application.</p>
             </div>
-            <a class="action" href="{{ base_url }}api/admin/responsables">
+            <a class="action" href="{{ base_url }}admin/responsables">
                 <span class="action-icon" aria-hidden="true">♙</span>
                 <span><strong>Comptes utilisateurs</strong><small>Créer, modifier ou supprimer les comptes</small></span>
             </a>
