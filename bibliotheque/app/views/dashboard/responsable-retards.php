@@ -1,9 +1,11 @@
-{% extends 'layout.twig' %}
-
-{% block title %}Retards — Bibliothèque{% endblock %}
-
-{% block head %}
-<style nonce="{{ csp_nonce }}">
+<?php
+/** @var string $csp_nonce */
+/** @var string $active_section */
+/** @var callable(mixed): string $escape */
+$title = 'Retards — Bibliothèque';
+ob_start();
+?>
+<style nonce="<?= $escape($csp_nonce) ?>">
     main { max-width: 1200px; }
     .responsable-page { max-width: 1100px; margin: auto; }
     .responsable-header { padding: clamp(1.4rem, 3vw, 2rem); margin-bottom: 1.25rem; border: 1px solid #cceadd; border-radius: 18px; background: linear-gradient(120deg, #e1f7ee, #f7fcf9); }
@@ -18,18 +20,22 @@
     @media(max-width: 700px) { .responsable-nav { gap: .25rem; } .responsable-nav a { padding: .5rem .65rem; font-size: .88rem; } }
     @media(prefers-reduced-motion: reduce) { .responsable-nav a { transition: none; } }
 </style>
-{% endblock %}
-
-{% block body %}
+<?php
+$page_head = ob_get_clean();
+ob_start();
+?>
 <div class="responsable-page">
     <section class="responsable-header">
         <p class="eyebrow">ESPACE RESPONSABLE · PRÊTS</p>
         <h1>Retards à traiter</h1>
         <p class="muted">Consultez les emprunts en retard et suivez les retours à effectuer.</p>
     </section>
-    {% include 'dashboard/_responsable-emprunts-nav.twig' %}
+    <?php include __DIR__ . '/_responsable-emprunts-nav.php'; ?>
     <section class="card">
-        {% include 'dashboard/_retards-list.twig' %}
+        <?php include __DIR__ . '/_retards-list.php'; ?>
     </section>
 </div>
-{% endblock %}
+<?php
+$content = ob_get_clean();
+$page_scripts = '';
+include __DIR__ . '/../layout.php';

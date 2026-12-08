@@ -23,9 +23,6 @@ use flight\debug\tracy\TracyExtensionLoader;
 use flight\Engine;
 use flight\Session;
 use Tracy\Debugger;
-use Twig\Environment;
-use Twig\Loader\FilesystemLoader;
-use Twig\TwigFunction;
 
 // Runway loads config.php then services.php for config:get/set. No Engine yet.
 if (!isset($app) || !($app instanceof Engine) || !($config instanceof Config)) {
@@ -63,36 +60,6 @@ if (DatabaseFactory::isEnabled($config)) {
     });
 }
 // ---------------------------------------------------------------------------
-// Twig
-// ---------------------------------------------------------------------------
-$viewsPath = $projectRoot . $ds . 'app' . $ds . 'views';
-$twigCache = $projectRoot . $ds . 'app' . $ds . 'cache' . $ds . 'twig';
-if (!is_dir($twigCache)) {
-    mkdir($twigCache, 0775, true);
-}
-
-$loader = new FilesystemLoader($viewsPath);
-$twig = new Environment($loader, [
-    'cache' => $config->isDebug() ? false : $twigCache,
-    'debug' => $config->isDebug(),
-    'auto_reload' => $config->isDebug(),
-]);
-
-$twig->addGlobal('csp_nonce', $nonce);
-$twig->addGlobal('app_env', $config->env());
-// Always trailing slash so {{ base_url }}posts joins correctly under subpaths
-$twig->addGlobal('base_url', $config->baseUrl());
-
-// Map Flight render → Twig (single documented view path)
-$app->map('render', function (string $template, array $data = []) use ($app, $twig) {
-    // Allow "welcome" or "welcome.twig"
-    if (substr($template, -5) !== '.twig') {
-        $template .= '.twig';
-    }
-    $app->response()->write($twig->render($template, $data));
-});
-
-// ---------------------------------------------------------------------------
 // Session (flightphp/session)
 // ---------------------------------------------------------------------------
 $sessionOptions = [
@@ -110,12 +77,32 @@ if (PHP_SAPI === 'cli') {
 $session = new Session($sessionOptions);
 $csrf = new CsrfMiddleware($app, $session);
 
-$twig->addFunction(new TwigFunction('is_authenticated', function () use ($session): bool {
-    return (bool) $session->get('utilisateur_id');
-}));
-$twig->addFunction(new TwigFunction('csrf_token', function () use ($csrf): string {
-    return $csrf->issueToken();
-}));
+// Flight's built-in renderer executes PHP views and shares these values with
+// every view rendered during the request.
+$app->view()->preserveVars = false;
+$app->view()->set([
+    'csp_nonce' => $nonce,
+    'app_env' => $config->env(),
+    'base_url' => $config->baseUrl(),
+    'is_authenticated' => (bool) $session->get('utilisateur_id'),
+    'csrf_token' => $csrf->issueToken(),
+    'escape' => static function ($value): string {
+        return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    },
+    'value' => static function ($item, string $key) {
+        if (is_array($item)) {
+            return $item[$key] ?? null;
+        }
+
+        return is_object($item) ? ($item->{$key} ?? null) : null;
+    },
+    'json' => static function ($value): string {
+        return json_encode(
+            $value,
+            JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR
+        );
+    },
+]);
 
 // ---------------------------------------------------------------------------
 // Dice + Engine substitutions (required — see Flight DI docs)
@@ -126,7 +113,6 @@ $container = new Dice();
 $substitutions = [
     Engine::class => $app,
     Config::class => $config,
-    Environment::class => $twig,
     Session::class => $session,
 ];
 
@@ -140,7 +126,6 @@ $container = $container->addRule('*', [
 
 // Shared rules for classes resolved by name (belt + suspenders)
 $container = $container->addRule(Config::class, ['shared' => true]);
-$container = $container->addRule(Environment::class, ['shared' => true]);
 $container = $container->addRule(Session::class, ['shared' => true]);
 if ($db instanceof SimplePdo) {
     $container = $container->addRule(SimplePdo::class, ['shared' => true]);
