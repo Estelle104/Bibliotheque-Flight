@@ -22,7 +22,7 @@ use App\Utils\DatabaseFactory;
 use flight\net\Router;
 
 $router->group('', function (Router $router) use ($config) {
-    $router->get('/', [HomeController::class, 'index']);
+    $router->get('/', [AuthController::class, 'showLogin']);
     $router->get('/hello', [HomeController::class, 'hello']);
 
     // Routes auth (accessibles sans être connecté)
@@ -80,6 +80,6 @@ $router->group('', function (Router $router) use ($config) {
                     $router->delete('/@id:[0-9]+', [ResponsableController::class, 'destroy']);
                 });
             }, [RoleMiddleware::class]);
-            }, [AuthMiddleware::class]);
+        }, [AuthMiddleware::class]);
     }
 }, [SecurityHeadersMiddleware::class]);

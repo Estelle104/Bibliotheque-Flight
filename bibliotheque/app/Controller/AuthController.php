@@ -64,4 +64,9 @@ class AuthController
         $this->session->commit();
         $this->app->json(['message' => 'Déconnecté']);
     }
+
+    public function showLogin(): void
+    {
+        $this->app->render('login.php');
+    }
 }

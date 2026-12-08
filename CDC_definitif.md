@@ -92,3 +92,5 @@ L'application devra permettre de configurer les parametres liés aux retards :
 - Prévoir des validations pour éviter les emprunts incorrects ou les incohérences de données
 
 ## 7- Role 
+- Admin : Peut voir toutes les pages et peut consulter et modifier tous les modeles
+- Gestionnaite : se charge uniquement de l'emprunt et des rendus de livres ainsi que la consultation de ces historique
