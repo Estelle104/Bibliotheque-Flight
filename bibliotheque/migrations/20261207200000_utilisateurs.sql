@@ -1,0 +1,1 @@
+INSERT INTO utilisateur (nom, prenom, email, mdp,id_role) VALUES ('Responsable', 'Responsable', 'responsable@gmail.com', '$2y$12$xtKiOL0ydlvFhMCarVBo3ume.ouDiLKEiSneXzrWs/ljtQy409Ei.', 2);

@@ -32,7 +32,7 @@ class HomeController
     public function index(): void
     {
         $this->app->render('welcome', [
-            'message' => 'You are gonna do great things!',
+            'message' => 'Bienvenue dans votre bibliothèque',
             'env' => $this->config->env(),
             'debug' => $this->config->isDebug(),
         ]);
@@ -43,5 +43,27 @@ class HomeController
         $this->app->render('hello', [
             'name' => 'hello',
         ]);
+    }
+
+    public function library(): void
+    {
+        $this->app->render('library/index', [
+            'env' => $this->config->env(),
+        ]);
+    }
+
+    public function admin(): void
+    {
+        $this->app->render('dashboard/admin');
+    }
+
+    public function responsable(): void
+    {
+        $this->app->render('dashboard/responsable');
+    }
+
+    public function members(): void
+    {
+        $this->app->render('dashboard/membres');
     }
 }

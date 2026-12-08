@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Middleware\CsrfMiddleware;
 use flight\database\SimplePdo;
 use flight\Engine;
 use flight\Session;
@@ -19,18 +20,47 @@ class EmpruntController
     /** @var Session */
     private $session;
 
+    /** @var CsrfMiddleware */
+    private $csrf;
+
     /** @var string */
     private $driver;
 
     /**
      * @param Engine $app
      */
-    public function __construct(Engine $app, SimplePdo $db, Session $session)
+    public function __construct(Engine $app, SimplePdo $db, Session $session, CsrfMiddleware $csrf)
     {
         $this->app = $app;
         $this->db = $db;
         $this->session = $session;
+        $this->csrf = $csrf;
         $this->driver = (string) $db->getAttribute(\PDO::ATTR_DRIVER_NAME);
+    }
+
+    public function responsableInterface(): void
+    {
+        $this->renderResponsableLoanList('en cours', 'active', 'Emprunts en cours', true);
+    }
+
+    public function responsableHistorique(): void
+    {
+        $this->renderResponsableLoanList('terminé', 'history', 'Historique des emprunts', false);
+    }
+
+    public function responsableNouveau(): void
+    {
+        $this->app->render('dashboard/responsable-nouveau', [
+            'csrf_token' => $this->csrf->issueToken(),
+            'active_section' => 'new',
+        ]);
+    }
+
+    public function responsableRetards(): void
+    {
+        $this->app->render('dashboard/responsable-retards', [
+            'active_section' => 'late',
+        ]);
     }
 
     public function index(): void
@@ -231,20 +261,66 @@ class EmpruntController
 
     public function retards(): void
     {
-        $stmt = $this->db->query(
+        $query = $this->app->request()->query->getData();
+        $search = trim((string) ($query['q'] ?? ''));
+        $page = max(1, (int) ($query['page'] ?? 1));
+        $perPage = 20;
+        $conditions = [
+            'et.libelle = ?',
+            'e.date_retour < ' . $this->todayExpression(),
+        ];
+        $params = ['en cours'];
+
+        if ($search !== '') {
+            $conditions[] = '(l.nom LIKE ? OR m.nom LIKE ? OR m.prenom LIKE ?)';
+            $term = '%' . $search . '%';
+            array_push($params, $term, $term, $term);
+        }
+        $where = 'WHERE ' . implode(' AND ', $conditions);
+        $joins = 'FROM emprunt e JOIN membre m ON m.id = e.id_emprunter '
+            . 'JOIN livre l ON l.id = e.id_livre '
+            . 'JOIN etat_emprunt et ON et.id = e.id_etat ';
+
+        $count = $this->db->prepare('SELECT COUNT(*) ' . $joins . $where);
+        if ($count === false) {
+            throw new \RuntimeException('Impossible de compter les emprunts en retard.');
+        }
+        $count->execute($params);
+        $total = (int) $count->fetchColumn();
+
+        $stmt = $this->db->prepare(
             'SELECT e.id, e.date_emprunt, e.date_retour, m.nom AS membre_nom, '
             . 'm.prenom AS membre_prenom, l.nom AS livre_nom, '
             . $this->retardExpression() . ' AS jours_retard '
-            . 'FROM emprunt e JOIN membre m ON m.id = e.id_emprunter '
-            . 'JOIN livre l ON l.id = e.id_livre JOIN etat_emprunt et ON et.id = e.id_etat '
-            . 'WHERE et.libelle = \'en cours\' AND e.date_retour < ' . $this->todayExpression() . ' '
-            . 'ORDER BY jours_retard DESC'
+            . $joins . $where
+            . ' ORDER BY jours_retard DESC, e.id DESC LIMIT ? OFFSET ?'
         );
         if ($stmt === false) {
             throw new \RuntimeException('Impossible de récupérer les emprunts en retard.');
         }
+        $stmt->execute(array_merge($params, [$perPage, ($page - 1) * $perPage]));
         $retards = $stmt->fetchAll();
-        $this->app->json(['notifications' => $retards, 'total' => count($retards)]);
+        $this->app->json([
+            'notifications' => $retards,
+            'page' => $page,
+            'parpage' => $perPage,
+            'total' => $total,
+        ]);
+    }
+
+    private function renderResponsableLoanList(
+        string $state,
+        string $section,
+        string $title,
+        bool $canReturn
+    ): void {
+        $this->app->render('dashboard/responsable-emprunts', [
+            'active_section' => $section,
+            'can_return' => $canReturn,
+            'csrf_token' => $this->csrf->issueToken(),
+            'loan_state' => $state,
+            'page_title' => $title,
+        ]);
     }
 
     private function ajouterHistorique(int $idEmprunt, string $etat): void
