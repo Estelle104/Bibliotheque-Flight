@@ -1,7 +1,0 @@
-<nav class="responsable-nav" aria-label="Navigation des emprunts">
-    <a href="{{ base_url }}responsable">Accueil responsable</a>
-    <a href="{{ base_url }}responsable/emprunts" class="{{ active_section == 'active' ? 'current' : '' }}" {% if active_section == 'active' %}aria-current="page"{% endif %}>En cours</a>
-    <a href="{{ base_url }}responsable/emprunts/nouveau" class="{{ active_section == 'new' ? 'current' : '' }}" {% if active_section == 'new' %}aria-current="page"{% endif %}>Nouveau prêt</a>
-    <a href="{{ base_url }}responsable/emprunts/retards" class="{{ active_section == 'late' ? 'current' : '' }}" {% if active_section == 'late' %}aria-current="page"{% endif %}>Retards</a>
-    <a href="{{ base_url }}responsable/emprunts/historique" class="{{ active_section == 'history' ? 'current' : '' }}" {% if active_section == 'history' %}aria-current="page"{% endif %}>Historique</a>
-</nav>

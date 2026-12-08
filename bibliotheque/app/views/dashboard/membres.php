@@ -1,7 +1,12 @@
-{% extends 'layout.twig' %}
-{% block title %}Gestion des membres{% endblock %}
-{% block head %}
-<style nonce="{{ csp_nonce }}">
+<?php
+/** @var string $csp_nonce */
+/** @var string $base_url */
+/** @var callable(mixed): string $escape */
+/** @var callable(mixed): string $json */
+$title = 'Gestion des membres';
+ob_start();
+?>
+<style nonce="<?= $escape($csp_nonce) ?>">
     .members-page { max-width: 1120px; margin: 0 auto; }
     .members-header { display:flex; justify-content:space-between; align-items:end; margin-bottom:1.5rem; gap:1rem; }
     .members-header h1 { margin:.25rem 0; }
@@ -22,10 +27,12 @@
     .member-actions .remove { color:#b42318; }
     @media(max-width:700px) { .members-header,.member-toolbar { display:block; } .member-search { margin:1rem 0; max-width:none; } #new-member { width:100%; } }
 </style>
-{% endblock %}
-{% block body %}
+<?php
+$page_head = ob_get_clean();
+ob_start();
+?>
 <div class="members-page">
-    <div class="members-header"><div><p class="eyebrow">ADMINISTRATION · ADHÉRENTS</p><h1>Gestion des membres</h1><p class="muted">Gérez facilement les personnes inscrites à la bibliothèque.</p></div><a class="muted" href="{{ base_url }}admin">← Retour au tableau de bord</a></div>
+    <div class="members-header"><div><p class="eyebrow">ADMINISTRATION · ADHÉRENTS</p><h1>Gestion des membres</h1><p class="muted">Gérez facilement les personnes inscrites à la bibliothèque.</p></div><a class="muted" href="<?= $escape($base_url) ?>admin">← Retour au tableau de bord</a></div>
     <section class="member-panel">
         <div class="member-toolbar"><form id="member-search" class="member-search"><input name="q" placeholder="Rechercher par nom, prénom ou email…" aria-label="Rechercher un membre"><button type="submit">Rechercher</button></form><button id="new-member" type="button">+ Nouveau membre</button></div>
         <p id="member-count" class="member-count">Chargement des membres…</p>
@@ -33,10 +40,12 @@
     </section>
 </div>
 <div id="member-modal" class="detail-panel"><div class="detail-box"><header><h2 id="modal-title">Nouveau membre</h2><button id="close-modal" type="button">×</button></header><form id="member-form"><label>Nom<input name="nom" required></label><label>Prénom<input name="prenom" required></label><label>Téléphone<input name="telephone"></label><label>Email<input name="email" type="email"></label><label>Date de naissance<input name="date_naissance" type="date"></label><p id="form-error" class="error"></p><button type="submit">Enregistrer</button></form></div></div>
-{% endblock %}
-{% block body_scripts %}
-<script nonce="{{ csp_nonce }}">
-const base='{{ base_url }}', modal=document.querySelector('#member-modal'), form=document.querySelector('#member-form'); let editing=null;
+<?php
+$content = ob_get_clean();
+ob_start();
+?>
+<script nonce="<?= $escape($csp_nonce) ?>">
+const base=<?= $json($base_url) ?>, modal=document.querySelector('#member-modal'), form=document.querySelector('#member-form'); let editing=null;
 const esc=v=>String(v??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#039;','"':'&quot;'}[c]));
 async function req(path,opt={}){const r=await fetch(base+path,{...opt,headers:{Accept:'application/json','Content-Type':'application/x-www-form-urlencoded'}});const d=await r.json();if(!r.ok)throw Error(d.erreur||'Erreur');return d}
 async function loadMembers(){const q=new URLSearchParams(new FormData(document.querySelector('#member-search')));const d=await req('membres?'+q);const ms=d.membres||[];document.querySelector('#member-count').textContent=`${d.total??ms.length} membre(s)`;document.querySelector('#member-list').innerHTML=ms.length?`<table><thead><tr><th>Membre</th><th>Email</th><th>Téléphone</th><th>Date de naissance</th><th>Actions</th></tr></thead><tbody>${ms.map(m=>`<tr><td><div class="member-name"><span class="member-avatar">${esc((m.prenom||'?')[0])}</span><strong>${esc(m.prenom)} ${esc(m.nom)}</strong></div></td><td>${esc(m.email||'—')}</td><td>${esc(m.telephone||'—')}</td><td>${esc(m.date_naissance||'—')}</td><td class="member-actions"><button class="edit small-btn" data-member='${JSON.stringify(m)}'>Modifier</button><button class="remove small-btn" data-id="${m.id}">Supprimer</button></td></tr>`).join('')}</tbody></table>`:'<p class="muted">Aucun membre trouvé.</p>';document.querySelectorAll('.edit').forEach(b=>b.onclick=()=>openForm(JSON.parse(b.dataset.member)));document.querySelectorAll('.remove').forEach(b=>b.onclick=()=>removeMember(b.dataset.id));}
@@ -45,4 +54,6 @@ async function removeMember(id){if(confirm('Supprimer ce membre ?')){await req('
 form.onsubmit=async e=>{e.preventDefault();try{await req('membres'+(editing?'/'+editing:''),{method:editing?'PUT':'POST',body:new URLSearchParams(new FormData(form))});modal.classList.remove('open');loadMembers()}catch(x){document.querySelector('#form-error').textContent=x.message}};
 document.querySelector('#new-member').onclick=()=>openForm(null);document.querySelector('#close-modal').onclick=()=>modal.classList.remove('open');document.querySelector('#member-search').onsubmit=e=>{e.preventDefault();loadMembers()};loadMembers();
 </script>
-{% endblock %}
+<?php
+$page_scripts = ob_get_clean();
+include __DIR__ . '/../layout.php';

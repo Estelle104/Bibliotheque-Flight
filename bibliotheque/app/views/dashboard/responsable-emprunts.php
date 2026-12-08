@@ -1,9 +1,17 @@
-{% extends 'layout.twig' %}
-
-{% block title %}{{ page_title }} — Bibliothèque{% endblock %}
-
-{% block head %}
-<style nonce="{{ csp_nonce }}">
+<?php
+/** @var string $page_title */
+/** @var string $csp_nonce */
+/** @var string $base_url */
+/** @var string $csrf_token */
+/** @var string $loan_state */
+/** @var bool $can_return */
+/** @var string $active_section */
+/** @var callable(mixed): string $escape */
+/** @var callable(mixed): string $json */
+$title = $page_title . ' — Bibliothèque';
+ob_start();
+?>
+<style nonce="<?= $escape($csp_nonce) ?>">
     .loans-page { max-width:1100px; margin:auto; }
     .loans-header { margin-bottom:1.2rem; }
     .loans-header h1 { margin:.25rem 0; }
@@ -31,38 +39,40 @@
     .loan-notice.error { color:#991b1b; background:#fee2e2; }
     @media(max-width:700px) { .responsable-nav { gap:.25rem; } .responsable-nav a { padding:.5rem; font-size:.9rem; } }
 </style>
-{% endblock %}
-
-{% block body %}
+<?php
+$page_head = ob_get_clean();
+ob_start();
+?>
 <div class="loans-page">
     <div class="loans-header">
         <p class="eyebrow">ESPACE RESPONSABLE · PRÊTS</p>
-        <h1>{{ page_title }}</h1>
-        <p class="muted">{% if can_return %}Consultez les prêts en cours et enregistrez les retours.{% else %}Consultez les emprunts clôturés.{% endif %}</p>
+        <h1><?= $escape($page_title) ?></h1>
+        <p class="muted"><?= $can_return ? 'Consultez les prêts en cours et enregistrez les retours.' : 'Consultez les emprunts clôturés.' ?></p>
     </div>
-    {% include 'dashboard/_responsable-emprunts-nav.twig' %}
+    <?php include __DIR__ . '/_responsable-emprunts-nav.php'; ?>
     <section class="loan-panel">
         <div class="loan-toolbar">
             <form id="loan-filters" class="loan-toolbar">
                 <input name="q" placeholder="Rechercher un livre ou un membre…" aria-label="Rechercher un livre ou un membre">
                 <button type="submit">Rechercher</button>
             </form>
-            {% if can_return %}<a class="primary-link" href="{{ base_url }}responsable/emprunts/nouveau">+ Nouveau prêt</a>{% endif %}
+            <?php if ($can_return): ?><a class="primary-link" href="<?= $escape($base_url) ?>responsable/emprunts/nouveau">+ Nouveau prêt</a><?php endif; ?>
         </div>
         <p id="loan-count" class="muted">Chargement des emprunts…</p>
         <div id="loan-list" class="loan-table" aria-live="polite"></div>
         <div id="loan-pagination" class="pagination"></div>
         <p id="loan-status" class="loan-notice" role="status" hidden></p>
     </section>
-    <input id="csrf-token" type="hidden" value="{{ csrf_token }}">
+    <input id="csrf-token" type="hidden" value="<?= $escape($csrf_token) ?>">
 </div>
-{% endblock %}
-
-{% block body_scripts %}
-<script nonce="{{ csp_nonce }}">
-const base = '{{ base_url }}';
-const loanState = '{{ loan_state }}';
-const canReturn = {{ can_return ? 'true' : 'false' }};
+<?php
+$content = ob_get_clean();
+ob_start();
+?>
+<script nonce="<?= $escape($csp_nonce) ?>">
+const base = <?= $json($base_url) ?>;
+const loanState = <?= $json($loan_state) ?>;
+const canReturn = <?= $can_return ? 'true' : 'false' ?>;
 const csrfToken = document.querySelector('#csrf-token').value;
 const escapeHtml = value => String(value ?? '').replace(/[&<>'"]/g, character => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#039;', '"': '&quot;'
@@ -151,4 +161,6 @@ document.querySelector('#loan-filters').addEventListener('submit', event => {
 
 loadLoans().catch(showLoanError);
 </script>
-{% endblock %}
+<?php
+$page_scripts = ob_get_clean();
+include __DIR__ . '/../layout.php';

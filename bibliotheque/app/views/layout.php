@@ -1,10 +1,19 @@
+<?php
+/** @var string $title */
+/** @var string $csp_nonce */
+/** @var string $base_url */
+/** @var string $csrf_token */
+/** @var string $content */
+/** @var bool $is_authenticated */
+/** @var callable(mixed): string $escape */
+?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}FlightPHP Skeleton{% endblock %}</title>
-    <style nonce="{{ csp_nonce }}">
+    <title><?= $escape($title ?? 'FlightPHP Skeleton') ?></title>
+    <style nonce="<?= $escape($csp_nonce) ?>">
         :root {
             --bg: #f4f7fb;
             --panel: #ffffff;
@@ -85,26 +94,26 @@
         th { color:var(--muted); font-size:.85rem; }
         .small-btn { width:auto; margin:0; padding:.4rem .7rem; background:#eef3f9; color:var(--text); border:1px solid var(--border); }
     </style>
-    {% block head %}{% endblock %}
+    <?= $page_head ?? '' ?>
 </head>
 <body>
     <header>
         <div class="brand">Bibliothèque</div>
         <nav>
-            <a href="{{ base_url }}">Accueil</a>
-            <a href="{{ base_url }}bibliotheque">Bibliothèque</a>
-            <a href="{{ base_url }}posts">Posts</a>
+            <a href="<?= $escape($base_url) ?>">Accueil</a>
+            <a href="<?= $escape($base_url) ?>bibliotheque">Bibliothèque</a>
+            <a href="<?= $escape($base_url) ?>posts">Posts</a>
         </nav>
-        {% if is_authenticated() %}
-        <form class="logout-form" method="post" action="{{ base_url }}logout">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <?php if ($is_authenticated): ?>
+        <form class="logout-form" method="post" action="<?= $escape($base_url) ?>logout">
+            <input type="hidden" name="csrf_token" value="<?= $escape($csrf_token) ?>">
             <button type="submit">Déconnexion</button>
         </form>
-        {% endif %}
+        <?php endif; ?>
     </header>
     <main>
-        {% block body %}{% endblock %}
+        <?= $content ?>
     </main>
-    {% block body_scripts %}{% endblock %}
+    <?= $page_scripts ?? '' ?>
 </body>
 </html>

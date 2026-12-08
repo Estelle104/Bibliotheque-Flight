@@ -1,9 +1,12 @@
-{% extends 'layout.twig' %}
-
-{% block title %}Bibliothèque{% endblock %}
-
-{% block head %}
-<style nonce="{{ csp_nonce }}">
+<?php
+/** @var string $csp_nonce */
+/** @var string $base_url */
+/** @var callable(mixed): string $escape */
+/** @var callable(mixed): string $json */
+$title = 'Bibliothèque';
+ob_start();
+?>
+<style nonce="<?= $escape($csp_nonce) ?>">
     .library-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; }
@@ -31,9 +34,10 @@
     .detail-box header { padding:0 0 1rem; background:none; border:0; justify-content:space-between; }
     .detail-box header button { width:auto; margin:0; padding:.3rem .6rem; }
 </style>
-{% endblock %}
-
-{% block body %}
+<?php
+$page_head = ob_get_clean();
+ob_start();
+?>
 <div class="card">
     <h1>Gestion de la bibliothèque</h1>
     <p class="muted">Consultation des données déjà enregistrées. Connectez-vous pour accéder aux listes protégées.</p>
@@ -41,17 +45,18 @@
 </div>
 
 <div class="library-grid">
-    {% include 'library/_livres.twig' %}
-    {% include 'library/_auteurs.twig' %}
-    {% include 'library/_membres.twig' %}
-    {% include 'library/_emprunts.twig' %}
+    <?php include __DIR__ . '/_livres.php'; ?>
+    <?php include __DIR__ . '/_auteurs.php'; ?>
+    <?php include __DIR__ . '/_membres.php'; ?>
+    <?php include __DIR__ . '/_emprunts.php'; ?>
 </div>
 <div id="book-detail" class="detail-panel" role="dialog" aria-modal="true" aria-labelledby="detail-title"><div class="detail-box"><header><h2 id="detail-title">Détails du livre</h2><button id="close-detail" type="button">×</button></header><div id="detail-content"></div></div></div>
-{% endblock %}
-
-{% block body_scripts %}
-<script nonce="{{ csp_nonce }}">
-const base = '{{ base_url }}';
+<?php
+$content = ob_get_clean();
+ob_start();
+?>
+<script nonce="<?= $escape($csp_nonce) ?>">
+const base = <?= $json($base_url) ?>;
 const escapeHtml = value => String(value ?? '').replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#039;','"':'&quot;'}[c]));
 async function load(url) {
     const response = await fetch(base + url, {headers: {Accept: 'application/json'}});
@@ -94,4 +99,6 @@ document.querySelector('#books-search').addEventListener('submit', e => { e.prev
 document.querySelector('#close-detail').addEventListener('click', () => document.querySelector('#book-detail').classList.remove('open'));
 main();
 </script>
-{% endblock %}
+<?php
+$page_scripts = ob_get_clean();
+include __DIR__ . '/../layout.php';
